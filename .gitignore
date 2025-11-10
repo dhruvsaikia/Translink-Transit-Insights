@@ -1,0 +1,4 @@
+# Ignore all contents of translink-data directory
+translink-data/*
+!translink-data/README.txt
+.DS_Store
