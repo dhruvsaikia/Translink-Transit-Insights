@@ -24,6 +24,7 @@ def main(inputs, output):
     
     # Read the CSV file
     df = spark.read.option("header", True) \
+                    .option("dateFormat", "yyyyMMdd") \
                     .schema(schema) \
                     .csv(inputs)
     
