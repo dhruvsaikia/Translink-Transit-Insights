@@ -19,6 +19,29 @@ stop_times_schema = types.StructType([
     types.StructField('timepoint', types.IntegerType(), nullable=True)
 ])
 
+def validate_df(df):
+    # Check required columns exist
+    required = {"trip_id", "arrival_time", "departure_time",
+                "stop_id", "stop_sequence"}
+
+    missing = required - set(df.columns)
+    if missing:
+        raise ValueError(f"Missing required GTFS columns: {missing}")
+    # Check for duplicate (trip_id, stop_sequence) pairs
+    dupes = df.groupBy("trip_id", "stop_sequence").count().filter("count > 1")
+    if dupes.count() > 0:
+        raise ValueError("Duplicate (trip_id, stop_sequence) pairs detected")
+    # Validate stop_sequence
+    if df.filter(F.col("stop_sequence") < 0).count() > 0:
+        raise ValueError("stop_sequence contains negative values")
+    # Validate stop_id
+    if df.filter(F.col("stop_id").isNull()).count() > 0:
+        raise ValueError("Found null stop_id values")
+
+
+
+
+
 def main(inputs, output):
     stop_times_df = spark.read.csv(inputs, header=True, schema=stop_times_schema)
     # stop_times_df.printSchema()
@@ -31,6 +54,8 @@ def main(inputs, output):
     # for col in columns_to_check:
     #     print(f"\n=== Value counts for '{col}' ===")
     #     stop_times_df.groupBy(col).count().orderBy(F.desc("count")).show(truncate=False)
+    stop_times_df.cache()
+    validate_df(stop_times_df)
     minimized_df = stop_times_df.drop('stop_headsign', 'pickup_type', 'drop_off_type')
     minimized_df.write.parquet(output, mode='overwrite')
 
@@ -43,3 +68,12 @@ if __name__ == '__main__':
     spark.sparkContext.setLogLevel('WARN')
     sc = spark.sparkContext
     main(inputs, output)
+    
+def dfs(r,c):
+    directions = [(0,1), (0, -1), (1, 0), (-1, 0)]
+    for dr, dc in directions:
+        row = r + dr
+        col = c +dc
+        if 0 <= row < rows and 0 <= col < cols and not visited[row][col]:
+            visited[row][col] = True
+            dfs(row, col)
