@@ -2,22 +2,7 @@ import sys
 assert sys.version_info >= (3, 5) # make sure we have Python 3.5+
 
 from pyspark.sql import SparkSession, functions as F, types
-
-# 'stop_headsign' is always null going to remove it.
-# I don't think 'pickup_type' or 'drop_off_type' are useful, 
-# they state whether buses are supposed to allow people on/off at specific stops.
-
-stop_times_schema = types.StructType([
-    types.StructField('trip_id', types.IntegerType(), nullable=False),
-    types.StructField('arrival_time', types.StringType(), nullable=True),
-    types.StructField('departure_time', types.StringType(), nullable=True),
-    types.StructField('stop_id', types.IntegerType(), nullable=False),
-    types.StructField('stop_sequence', types.IntegerType(), nullable=False),
-    types.StructField('stop_headsign', types.StringType(), nullable=True),
-    types.StructField('pickup_type', types.IntegerType(), nullable=True),
-    types.StructField('drop_off_type', types.IntegerType(), nullable=True),
-    types.StructField('timepoint', types.IntegerType(), nullable=True)
-])
+from schemas import STOP_TIMES_SCHEMA
 
 def validate_df(df):
     # Check required columns exist
@@ -38,12 +23,8 @@ def validate_df(df):
     if df.filter(F.col("stop_id").isNull()).count() > 0:
         raise ValueError("Found null stop_id values")
 
-
-
-
-
 def main(inputs, output):
-    stop_times_df = spark.read.csv(inputs, header=True, schema=stop_times_schema)
+    stop_times_df = spark.read.csv(inputs, header=True, schema=STOP_TIMES_SCHEMA)
     # stop_times_df.printSchema()
     # Figuring out the number of unique entries in each column
     # distinct_counts_exprs = [F.countDistinct(c).alias(c) for c in stop_times_df.columns]
