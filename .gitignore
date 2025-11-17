@@ -12,6 +12,10 @@ translink-data/**
 # macOS system files
 .DS_Store
 
+# Ignore secret/environment variable files
+.env
+*.env
+
 # created using TOPTAL - generate gitignore.
 
 # Created by https://www.toptal.com/developers/gitignore/api/pycharm,windows,python,linux,spark
