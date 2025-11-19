@@ -1,4 +1,16 @@
 services:
+  decoder:
+    image: decoder
+    build: 
+      context: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./decoder:/app
+    working_dir: /app
+    command: ["python", "decoder.py"]
+
+  
   # spark:
   #   image: spark:python3-java17
   #   container_name: spark-etl
@@ -15,13 +27,14 @@ services:
   #   # image. Later we can override this with a spark-submit command to run
   #   # your main ETL script (e.g., spark-submit /opt/etl-scripts/main_etl.py).
 
-  decoder:
-    image: decoder
-    build: 
-      context: .
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./decoder:/app
-    working_dir: /app
-    command: ["python", "decoder.py"]
+
+  # etl:
+  #   image: etl
+  #   build: 
+  #     context: .
+  #   ports:
+  #     - "8000:8000"
+  #   volumes:
+  #     - ./etl:/app
+  #   working_dir: /app
+  #   command: ["python", "etl.py"]
