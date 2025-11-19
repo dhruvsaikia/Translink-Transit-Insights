@@ -1,0 +1,27 @@
+services:
+  # spark:
+  #   image: spark:python3-java17
+  #   container_name: spark-etl
+  #   ports:
+  #     # Spark web UI (may vary depending on the image's default config)
+  #     - "8080:8080"
+  #     # Standalone master or driver communication port (if exposed by image)
+  #     - "7077:7077"
+  #   volumes:
+  #     # Mount local ETL scripts into the container
+  #     - ./etl-scripts:/opt/etl-scripts:rw
+  #   working_dir: /opt/app
+  #   # For now we rely on the default command from the spark:python3-java17
+  #   # image. Later we can override this with a spark-submit command to run
+  #   # your main ETL script (e.g., spark-submit /opt/etl-scripts/main_etl.py).
+
+  decoder:
+    image: decoder
+    build: 
+      context: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./decoder:/app
+    working_dir: /app
+    command: ["python", "decoder.py"]
