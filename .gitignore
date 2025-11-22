@@ -1,7 +1,20 @@
-# Ignore all contents of translink-data directory
-translink-data/*
+# Ignore all files inside translink-data/
+translink-data/**
+
+# But keep all subdirectories (so structure stays in Git)
+!translink-data/**/
+
+# Allow placeholder files so empty folders can be committed
+!translink-data/**/*.gitkeep
+!translink-data/**/*.md
 !translink-data/README.txt
+
+# macOS system files
 .DS_Store
+
+# Ignore secret/environment variable files
+.env
+*.env
 
 # created using TOPTAL - generate gitignore.
 
