@@ -1,5 +1,6 @@
 from pyspark.sql import SparkSession, functions as F, types as T
 import sys
+from schemas import ROUTES_SCHEMA
 
 def null_if_empty(col):
     # remove extra spaces & null check 
@@ -10,23 +11,14 @@ def main(in_csv_path: str, out_parquet_dir: str):
              .appName("routes_ETL")
              .getOrCreate())
 
-    # base schema, columns and types
-    # dropped route_desc, route_url, route_color, route_text_color. 
-    # route_desc and route_url always empty, route_color and route_text_color are not needed
-    schema = T.StructType([
-        T.StructField("route_id", T.StringType(), True),
-        T.StructField("agency_id", T.StringType(), True),
-        T.StructField("route_short_name", T.StringType(), True),
-        T.StructField("route_long_name", T.StringType(), True),
-        T.StructField("route_type", T.IntegerType(), True),
-    ])
 
     # extract the data - we have headers via txt / csv 
     routes_raw = (spark.read
                   .option("header", True)
                   .option("mode", "PERMISSIVE")
-                  .schema(schema)
-                  .csv(in_csv_path))
+                  .schema(ROUTES_SCHEMA)
+                  .csv(in_csv_path)
+                  .drop("route_desc", "route_url", "route_color", "route_text_color"))
 
     # transform the data
     routes_clean = (routes_raw
