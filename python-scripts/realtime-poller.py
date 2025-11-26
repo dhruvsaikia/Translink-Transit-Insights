@@ -1,23 +1,23 @@
+# Api polling
 import requests
 from google.transit import gtfs_realtime_pb2
+# Output processing
 import pandas as pd
-from config import TRANSLINK_API_KEY, BASE_URL
+from datetime import datetime, timezone
+# For AWS Lambda deployment
+import boto3, json, logging, os
 
-# -----------------------------
-# Replace with your GTFS-RT URL
-# TransLink example placeholders:
-TRIP_UPDATES_URL = BASE_URL + TRANSLINK_API_KEY
-# -----------------------------
+# AWS logging
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
+# AWS Config (bucket name is stored as env variable in Lambda configuration) 
+S3_BUCKET = os.environ.get("S3_BUCKET")
+# Lazy loading API key
+api_key = None
+s3 = boto3.client('s3')
 
-def main():
-    # Fetch GTFS-RT protobuf feed (Binary format)
-    response = requests.get(TRIP_UPDATES_URL)
-    feed_bytes = response.content
-
-    # Decode the feed to Protobuf object (Creating a FeedTime Python object from binary data)
-    feed = gtfs_realtime_pb2.FeedMessage()
-    feed.ParseFromString(feed_bytes)
-    
+# Converts Python Feed object to pandas DataFrame
+def feed_to_dataframe(feed):
     # Where we are going to store all our records (prior to pandas conversion)
     rows = []
     
@@ -53,9 +53,69 @@ def main():
                 }
                 rows.append(row)
     df = pd.DataFrame(rows)
-    df.to_parquet('my_data.parquet')
+    return df
 
+# Loads API key from AWS Secrets Manager
+def get_api_key():
+    global api_key
+    if api_key is not None:
+        return api_key
+    # If our api_key isn't initialized, fetch it from Secrets Manager
+    try:
+        # Establish connection to Secrets Manager
+        secrets = boto3.client("secretsmanager")  
+        raw = secrets.get_secret_value(SecretId="translink_api_key")
+        api_key = json.loads(raw["SecretString"])["TRANSLINK_API_KEY"]
+        return api_key
+    # If we fail to get the key, log and raise
+    except Exception as e:
+        logger.error(f"Error retrieving API key: {e}")
+        raise   
+
+# Retrieves GTFS-RT feed from TransLink API and decodes it to Protobuf object
+def get_feed():
+    global api_key
+    # If we haven't loaded the API key yet, do it now
+    if api_key is None:
+        get_api_key()
+    try:
+        # Fetch GTFS-RT protobuf feed (Binary format)
+        response = requests.get(f"https://gtfsapi.translink.ca/v3/gtfsrealtime?apikey={api_key}", timeout=5)
+        response.raise_for_status()
+        feed_bytes = response.content
+
+        # Decode the feed to Protobuf object (Creating a FeedTime Python object from binary data)
+        feed = gtfs_realtime_pb2.FeedMessage()
+        feed.ParseFromString(feed_bytes)
+        return feed
+    # If we fail to get the feed, log and raise
+    except Exception as e:
+        logger.error(f"Error retrieving GTFS-RT feed: {e}")
+        raise
     
 
-if __name__ == "__main__":
-    main()
+def lambda_handler(event, context):
+    try:
+        # Extract date and time for S3 output
+        # We are using UTC because AWS uses UTC and it avoids daylight saving issues
+        now = datetime.now(timezone.utc)
+        run_time = now.strftime("%Y-%m-%dT%H-%M-%S")
+        run_date = now.strftime("%Y-%m-%d")
+        
+        # Retrieve API key
+        get_api_key()
+        # Get the GTFS-RT feed
+        feed = get_feed()
+        # Convert feed to DataFrame extracting trip updates
+        df = feed_to_dataframe(feed)
+        # Save parquet locally (on the Lambda /tmp folder)
+        local_path = f"/tmp/gtfs_rt_{run_time}.parquet"
+        df.to_parquet(local_path)
+        # Upload to S3
+        s3_path = f"parquet/date={run_date}/gtfs_rt_{run_time}.parquet"
+        s3.upload_file(local_path, S3_BUCKET, s3_path)
+        return {"status": "success"}
+    except Exception as e:
+        logger.error(f"Error in lambda_handler: {e}")
+        return {"status": "error", "message": str(e)}
+
