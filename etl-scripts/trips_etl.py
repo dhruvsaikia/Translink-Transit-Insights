@@ -1,5 +1,6 @@
 from pyspark.sql import SparkSession, functions as F, types as T
 import sys
+from schemas import TRIPS_SCHEMA
 
 def null_if_empty(col):
     return F.when(F.length(F.trim(col)) == 0, F.lit(None)).otherwise(F.trim(col))
@@ -9,24 +10,13 @@ def main(in_csv_path: str, out_parquet_dir: str):
              .appName("gtfs_trips_etl")
              .getOrCreate())
 
-    # schema here
-    # dropped trip_short_name because its empty for all records, can enrich later using routes. Also dropped wheel_chair_accessible and bikes_allowed as it wont be used
-    schema = T.StructType([
-        T.StructField("route_id", T.StringType(), True),
-        T.StructField("service_id", T.StringType(), True),
-        T.StructField("trip_id", T.StringType(), True),
-        T.StructField("trip_headsign", T.StringType(), True),
-        T.StructField("direction_id", T.IntegerType(), True),
-        T.StructField("block_id", T.StringType(), True),
-        T.StructField("shape_id", T.StringType(), True),
-    ])
-
     # extract the data, same as routes
     trips_raw = (spark.read
                  .option("header", True)
                  .option("mode", "PERMISSIVE")
-                 .schema(schema)
-                 .csv(in_csv_path))
+                 .schema(TRIPS_SCHEMA)
+                 .csv(in_csv_path)
+                 .drop("trip_short_name", "wheelchair_accessible", "bikes_allowed"))
 
     # transform the data
     trips_clean = (
