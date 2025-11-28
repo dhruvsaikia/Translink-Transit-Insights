@@ -15,4 +15,15 @@ G7 solution features 3 sources of data:
 1. Download from https://www.translink.ca/about-us/doing-business-with-translink/app-developer-resources/gtfs/gtfs-data
 2. Unzip inside raw folder.
 3. Run scripts inside etl scripts:
-4. 
+
+### Raw:
+s3://bucket/raw/static/2025-11-10/routes.txt
+s3://bucket/raw/static/2025-11-10/trips.txt
+
+### Trusted:
+s3://bucket/trusted/static/routes/2025-11-10/part-0000.parquet
+s3://bucket/trusted/static/trips/2025-11-10/part-0000.parquet
+
+### Refined:
+s3://bucket/refined/kag/Q1/metrics_for_powerBI.parquet
+s3://bucket/refined/dss/Q1/metrics_for_powerBI.parquet
