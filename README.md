@@ -25,5 +25,14 @@ s3://bucket/trusted/static/routes/2025-11-10/part-0000.parquet
 s3://bucket/trusted/static/trips/2025-11-10/part-0000.parquet
 
 ### Refined:
-s3://bucket/refined/kag/Q1/metrics_for_powerBI.parquet
-s3://bucket/refined/dss/Q1/metrics_for_powerBI.parquet
+s3://bucket/refined/user-1/Q1/metrics_for_powerBI.parquet
+s3://bucket/refined/user-2/Q1/metrics_for_powerBI.parquet
+
+## Set up
+The Python dependencies are listed in requirements.txt. Install them using pip:
+pip install -r requirements.txt
+
+## Run
+### etl-scripts:
+These scripts require input args. For example:
+shapes.etl 
