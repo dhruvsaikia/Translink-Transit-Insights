@@ -2,8 +2,10 @@ from pyspark.sql import SparkSession, functions as F, types as T
 import sys
 from schemas import TRIPS_SCHEMA
 
+
 def null_if_empty(col):
     return F.when(F.length(F.trim(col)) == 0, F.lit(None)).otherwise(F.trim(col))
+
 
 def main(in_csv_path: str, out_parquet_dir: str):
     spark = (SparkSession.builder
@@ -21,36 +23,37 @@ def main(in_csv_path: str, out_parquet_dir: str):
     # transform the data
     trips_clean = (
         trips_raw
-            .withColumn("route_id", null_if_empty(F.col("route_id")))
-            .withColumn("service_id", null_if_empty(F.col("service_id")))
-            .withColumn("trip_id", null_if_empty(F.col("trip_id")))
-            .withColumn("trip_headsign", null_if_empty(F.col("trip_headsign")))
-            .withColumn("block_id", null_if_empty(F.col("block_id")))
-            .withColumn("shape_id", null_if_empty(F.col("shape_id")))
-            .where( (F.col("direction_id").isin(0,1)) | F.col("direction_id").isNull() )
+        .withColumn("route_id", null_if_empty(F.øcol("route_id")))
+        .withColumn("service_id", null_if_empty(F.col("service_id")))
+        .withColumn("trip_id", null_if_empty(F.col("trip_id")))
+        .withColumn("trip_headsign", null_if_empty(F.col("trip_headsign")))
+        .withColumn("block_id", null_if_empty(F.col("block_id")))
+        .withColumn("shape_id", null_if_empty(F.col("shape_id")))
+        .where((F.col("direction_id").isin(0, 1)) | F.col("direction_id").isNull())
     )
 
     trips_final = (trips_clean
                    .filter(F.col("trip_id").isNotNull())
                    .select(
-                        "route_id",
-                        "service_id",
-                        "trip_id",
-                        "trip_headsign",
-                        "direction_id",
-                        "block_id",
-                        "shape_id",
-                    )
-                    .dropDuplicates(["trip_id"])
+        "route_id",
+        "service_id",
+        "trip_id",
+        "trip_headsign",
+        "direction_id",
+        "block_id",
+        "shape_id",
     )
+                   .dropDuplicates(["trip_id"])
+                   )
 
     # load into parquet
     (trips_final.write
-        .mode("overwrite")
-        .option("compression", "snappy")
-        .parquet(out_parquet_dir))
+     .mode("overwrite")
+     .option("compression", "snappy")
+     .parquet(out_parquet_dir))
 
     spark.stop()
+
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:

@@ -6,10 +6,10 @@ ROUTES_SCHEMA = types.StructType([
     types.StructField("route_id", types.StringType(), True),
     types.StructField("agency_id", types.StringType(), True),
     types.StructField("route_short_name", types.StringType(), True),
-    types.StructField("route_long_name", types.StringType(), True),\
+    types.StructField("route_long_name", types.StringType(), True), \
     types.StructField("route_desc", types.StringType(), True),
     types.StructField("route_type", types.IntegerType(), True),
-    types.StructField("route_url", types.StringType(), True),\
+    types.StructField("route_url", types.StringType(), True), \
     types.StructField("route_color", types.StringType(), True),
     types.StructField("route_text_color", types.StringType(), True)
 ])
@@ -64,20 +64,20 @@ SHAPES_SCHEMA = types.StructType([
 # Don't think we need 'location_type', 'wheelchair_boarding, 'parent_station', or 'zone_id' for now
 # Think we still need 'stop_code', 8761 stops have differing ids and codes
 STOPS_SCHEMA = types.StructType([
-    types.StructField('stop_id',             types.IntegerType(), nullable=False),
-    types.StructField('stop_code',           types.IntegerType(), nullable=True),
-    types.StructField('stop_desc',           types.StringType(),  nullable=True),
-    types.StructField('stop_name',           types.StringType(),  nullable=True),
-    types.StructField('stop_lat',            types.DoubleType(),  nullable=True),
-    types.StructField('stop_lon',            types.DoubleType(),  nullable=True),
-    types.StructField('zone_id',             types.StringType(),  nullable=True),
-    types.StructField('stop_url',            types.StringType(),  nullable=True),
-    types.StructField('location_type',       types.StringType(),  nullable=True),
-    types.StructField('parent_station',      types.StringType(),  nullable=True),
-    types.StructField('stop_timezone',       types.StringType(),  nullable=True),
-    types.StructField('wheelchair_boarding', types.StringType(),  nullable=True),
-    types.StructField('level_id',            types.StringType(),  nullable=True),
-    types.StructField('platform_code',       types.StringType(),  nullable=True)
+    types.StructField('stop_id', types.IntegerType(), nullable=False),
+    types.StructField('stop_code', types.IntegerType(), nullable=True),
+    types.StructField('stop_desc', types.StringType(), nullable=True),
+    types.StructField('stop_name', types.StringType(), nullable=True),
+    types.StructField('stop_lat', types.DoubleType(), nullable=True),
+    types.StructField('stop_lon', types.DoubleType(), nullable=True),
+    types.StructField('zone_id', types.StringType(), nullable=True),
+    types.StructField('stop_url', types.StringType(), nullable=True),
+    types.StructField('location_type', types.StringType(), nullable=True),
+    types.StructField('parent_station', types.StringType(), nullable=True),
+    types.StructField('stop_timezone', types.StringType(), nullable=True),
+    types.StructField('wheelchair_boarding', types.StringType(), nullable=True),
+    types.StructField('level_id', types.StringType(), nullable=True),
+    types.StructField('platform_code', types.StringType(), nullable=True)
 ])
 
 # 'stop_headsign' is always null going to remove it.

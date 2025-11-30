@@ -1,7 +1,9 @@
 import sys
-assert sys.version_info >= (3, 5) # make sure we have Python 3.5+
 
-from pyspark.sql import SparkSession, functions, types
+assert sys.version_info >= (3, 5)  # make sure we have Python 3.5+
+
+from pyspark.sql import SparkSession, types
+from pyspark.sql import functions as f
 
 # add more functions as necessary
 
@@ -11,49 +13,52 @@ schema = types.StructType([
     types.StructField("exception_type", types.StringType()),
 ])
 
-def main(inputs, output):
+
+def main(directory: str, release_date: str):
     # main logic starts here
-    print(f"Processing calendar data from {inputs} to {output}")
-    
+
+    # ToDo - replace with S3 Bucket logic
+    filename = 'calendar_dates'
+    path_in = f'{directory}/raw/static/{release_date}/{filename}.txt'
+    path_out = f'{directory}/trusted/static/{filename}/{release_date}/'
+
     # Read the CSV file
     df = spark.read.option("header", True) \
-                    .option("dateFormat", "yyyyMMdd") \
-                    .schema(schema) \
-                    .csv(inputs)
+        .option("dateFormat", "yyyyMMdd") \
+        .schema(schema) \
+        .csv(path_in)
 
     # exception_types : 1 = added, 2 = removed
 
-    # print("Pre rows:", df.count())
-
     # make sure the service id is trimmed
     df = df.select(
-        functions.trim(functions.col("service_id")).alias("service_id"),
-        functions.col("date"),
-        functions.col("exception_type"),
+        f.trim(f.col("service_id")).alias("service_id"),
+        f.col("date"),
+        f.col("exception_type"),
     )
     # cast to integer type
     df = df.withColumn(
         "exception_type",
-        functions.col("exception_type").cast(types.IntegerType()),
+        f.col("exception_type").cast(types.IntegerType()),
     )
     df = df.filter(
-        functions.col("service_id").isNotNull()
-        & functions.col("date").isNotNull()
-        & functions.col("exception_type").isin(1, 2)
+        f.col("service_id").isNotNull()
+        & f.col("date").isNotNull()
+        & f.col("exception_type").isin(1, 2)
     )
 
-    
     df.show()
     df.printSchema()
-    
+
     # Write to parquet
-    # df.write.mode("overwrite").parquet(output)
+    df.write.mode("overwrite").parquet(path_out)
+
 
 if __name__ == '__main__':
-    inputs = sys.argv[1]
-    output = sys.argv[2]
-    spark = SparkSession.builder.appName('example code').getOrCreate()
-    assert spark.version >= '3.0' # make sure we have Spark 3.0+
+    release = sys.argv[1]
+    folder = sys.argv[2]
+    spark = SparkSession.builder.appName('Calendar Dates ETL').getOrCreate()
+    assert spark.version >= '3.0'  # make sure we have Spark 3.0+
     spark.sparkContext.setLogLevel('WARN')
     sc = spark.sparkContext
-    main(inputs, output)
+    main(folder, release)

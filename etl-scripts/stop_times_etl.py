@@ -1,8 +1,10 @@
 import sys
-assert sys.version_info >= (3, 5) # make sure we have Python 3.5+
+
+assert sys.version_info >= (3, 5)  # make sure we have Python 3.5+
 
 from pyspark.sql import SparkSession, functions as F, types
 from schemas import STOP_TIMES_SCHEMA
+
 
 def validate_df(df):
     # Check required columns exist
@@ -23,13 +25,19 @@ def validate_df(df):
     if df.filter(F.col("stop_id").isNull()).count() > 0:
         raise ValueError("Found null stop_id values")
 
-def main(inputs, output):
-    stop_times_df = spark.read.csv(inputs, header=True, schema=STOP_TIMES_SCHEMA)
+
+def main(directory: str, release_date: str):
+    # ToDo - replace with S3 Bucket
+    filename = 'stop_times'
+    path_in = f'{directory}/raw/static/{release_date}/{filename}.txt'
+    path_out = f'{directory}/trusted/static/{filename}/{release_date}/'
+
+    stop_times_df = spark.read.csv(path_in, header=True, schema=STOP_TIMES_SCHEMA)
     # stop_times_df.printSchema()
     # Figuring out the number of unique entries in each column
     # distinct_counts_exprs = [F.countDistinct(c).alias(c) for c in stop_times_df.columns]
     # stop_times_df.select(*distinct_counts_exprs).show()
-    
+
     # Print all unique values for columns with low cardinality along with their counts
     # columns_to_check = ['pickup_type', 'drop_off_type', 'timepoint']
     # for col in columns_to_check:
@@ -38,23 +46,14 @@ def main(inputs, output):
     stop_times_df.cache()
     validate_df(stop_times_df)
     minimized_df = stop_times_df.drop('stop_headsign', 'pickup_type', 'drop_off_type')
-    minimized_df.write.parquet(output, mode='overwrite')
+    minimized_df.write.parquet(path_out, mode='overwrite')
 
 
 if __name__ == '__main__':
-    inputs = sys.argv[1]
-    output = sys.argv[2]
+    release = sys.argv[1]
+    folder = sys.argv[2]
     spark = SparkSession.builder.appName('stops_etl').getOrCreate()
-    assert spark.version >= '3.0' # make sure we have Spark 3.0+
+    assert spark.version >= '3.0'  # make sure we have Spark 3.0+
     spark.sparkContext.setLogLevel('WARN')
     sc = spark.sparkContext
-    main(inputs, output)
-    
-def dfs(r,c):
-    directions = [(0,1), (0, -1), (1, 0), (-1, 0)]
-    for dr, dc in directions:
-        row = r + dr
-        col = c +dc
-        if 0 <= row < rows and 0 <= col < cols and not visited[row][col]:
-            visited[row][col] = True
-            dfs(row, col)
+    main(folder, release)
