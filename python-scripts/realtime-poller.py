@@ -4,6 +4,7 @@ from google.transit import gtfs_realtime_pb2
 # Output processing
 import pandas as pd
 from datetime import datetime, timezone
+import numpy as np
 # For AWS Lambda deployment
 import boto3, json, logging, os
 
@@ -32,7 +33,9 @@ def feed_to_dataframe(feed):
             start_time = tu.trip.start_time
             start_date = tu.trip.start_date
             vehicle_id = tu.vehicle.id if tu.HasField("vehicle") else None
-            update_ts = tu.timestamp if tu.timestamp else None
+            update_ts = tu.timestamp
+
+
             # Looping through all StopTimeUpdates for this TripUpdate
             for stu in tu.stop_time_update:
                 row = {
@@ -65,7 +68,8 @@ def get_api_key():
         # Establish connection to Secrets Manager
         secrets = boto3.client("secretsmanager")  
         raw = secrets.get_secret_value(SecretId="translink_api_key")
-        api_key = json.loads(raw["SecretString"])["TRANSLINK_API_KEY"]
+        key = json.loads(raw["SecretString"])["TRANSLINK_API_KEY"]
+        api_key = key
         return api_key
     # If we fail to get the key, log and raise
     except Exception as e:
@@ -104,15 +108,25 @@ def lambda_handler(event, context):
         
         # Retrieve API key
         get_api_key()
+        logger.info(f"api_key value: {api_key} repr={repr(api_key)}")
+
+
         # Get the GTFS-RT feed
         feed = get_feed()
+        logger.info(f"GTFS-RT Feed retrieved")
         # Convert feed to DataFrame extracting trip updates
         df = feed_to_dataframe(feed)
+        logger.info(f"GTFS-RT feed converted to Dataframe")
+        # Trying to fix pyarrow object None issues
+        df = df.replace({None: np.nan})
         # Save parquet locally (on the Lambda /tmp folder)
         local_path = f"/tmp/gtfs_rt_{run_time}.parquet"
-        df.to_parquet(local_path)
+        # Fixing out of "memory" issue on Lambda
+        df.to_parquet(local_path, engine="pyarrow")
+        logger.info(f"GTFS-RT Dataframe saved to parquet in Lambda tmp")
+
         # Upload to S3
-        s3_path = f"parquet/date={run_date}/gtfs_rt_{run_time}.parquet"
+        s3_path = s3_path = f"trusted/realtime-data/date={run_date}/gtfs_rt_{run_time}.parquet"
         s3.upload_file(local_path, S3_BUCKET, s3_path)
         return {"status": "success"}
     except Exception as e:
