@@ -1,7 +1,7 @@
 import sys
 
 assert sys.version_info >= (3, 5)  # make sure we have Python 3.5+
-from pyspark.sql.classic.dataframe import DataFrame
+from pyspark.sql import DataFrame
 from pyspark.sql import SparkSession
 from schemas import SHAPES_SCHEMA
 
