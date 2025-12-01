@@ -1,9 +1,9 @@
 import sys
-assert sys.version_info >= (3, 5) # make sure we have Python 3.5+
 
-from pyspark.sql import SparkSession, functions, types
+assert sys.version_info >= (3, 5)  # make sure we have Python 3.5+
 
-# add more functions as necessary
+from pyspark.sql import SparkSession, types
+from pyspark.sql import functions as f
 
 schema = types.StructType([
     types.StructField("service_id", types.StringType()),
@@ -18,17 +18,19 @@ schema = types.StructType([
     types.StructField("end_date", types.DateType()),
 ])
 
-def main(inputs, output):
+
+def main(directory: str, release_date: str):
     # main logic starts here
-    print(f"Processing calendar data from {inputs} to {output}")
-    
+    # ToDo - replace with S3 Bucket
+    filename = 'calendar'
+    path_in = f'{directory}/raw/static/{release_date}/{filename}.txt'
+    path_out = f'{directory}/trusted/static/{filename}/{release_date}/'
+
     # Read the CSV file
     df = spark.read.option("header", True) \
-                    .option("dateFormat", "yyyyMMdd") \
-                    .schema(schema) \
-                    .csv(inputs)
-
-    # print("Pre rows:", df.count())
+        .option("dateFormat", "yyyyMMdd") \
+        .schema(schema) \
+        .csv(path_in)
 
     days = [
         "monday",
@@ -43,78 +45,79 @@ def main(inputs, output):
     # normalize service_id to remove leading/trailing whitespace
     # convert day columns from string "0"/"1" to integer 0/1
     df = df.select(
-        functions.trim(functions.col("service_id")).alias("service_id"),
+        f.trim(f.col("service_id")).alias("service_id"),
         *[
-            functions.when(
-                functions.trim(functions.col(d)) == functions.lit("1"),
-                functions.lit(1),
-            ).otherwise(functions.lit(0)).alias(d)
+            f.when(
+                f.trim(f.col(d)) == f.lit("1"),
+                f.lit(1),
+            ).otherwise(f.lit(0)).alias(d)
             for d in days
         ],
-        functions.col("start_date"),
-        functions.col("end_date"),
+        f.col("start_date"),
+        f.col("end_date"),
     )
-    
+
     # count the number of active days for each service
     # add extra column for active days count
     df = df.withColumn(
         "active_days_count",
-        functions.col("monday")
-        + functions.col("tuesday")
-        + functions.col("wednesday")
-        + functions.col("thursday")
-        + functions.col("friday")
-        + functions.col("saturday")
-        + functions.col("sunday"),
+        f.col("monday")
+        + f.col("tuesday")
+        + f.col("wednesday")
+        + f.col("thursday")
+        + f.col("friday")
+        + f.col("saturday")
+        + f.col("sunday"),
     )
 
     # drop services with no active days
-    df = df.filter(functions.col("active_days_count") > 0)
+    df = df.filter(f.col("active_days_count") > 0)
 
     # add date sanity checks: drop rows with NULL start/end dates and where start_date > end_date
     df = df.filter(
-        (functions.col("start_date").isNotNull()) &
-        (functions.col("end_date").isNotNull()) &
-        (functions.col("start_date") <= functions.col("end_date"))
+        (f.col("start_date").isNotNull()) &
+        (f.col("end_date").isNotNull()) &
+        (f.col("start_date") <= f.col("end_date"))
     )
 
     # make extra column for active days array, weekday and weekend flags
     df = df.withColumn(
         "active_days_array",
-        functions.array(
-            functions.when(functions.col("monday") == 1, functions.lit("monday")),
-            functions.when(functions.col("tuesday") == 1, functions.lit("tuesday")),
-            functions.when(functions.col("wednesday") == 1, functions.lit("wednesday")),
-            functions.when(functions.col("thursday") == 1, functions.lit("thursday")),
-            functions.when(functions.col("friday") == 1, functions.lit("friday")),
-            functions.when(functions.col("saturday") == 1, functions.lit("saturday")),
-            functions.when(functions.col("sunday") == 1, functions.lit("sunday")),
+        f.array(
+            f.when(f.col("monday") == 1, f.lit("monday")),
+            f.when(f.col("tuesday") == 1, f.lit("tuesday")),
+            f.when(f.col("wednesday") == 1, f.lit("wednesday")),
+            f.when(f.col("thursday") == 1, f.lit("thursday")),
+            f.when(f.col("friday") == 1, f.lit("friday")),
+            f.when(f.col("saturday") == 1, f.lit("saturday")),
+            f.when(f.col("sunday") == 1, f.lit("sunday")),
         )
     ).withColumn(
         "is_weekday",
         (
-            functions.col("monday")
-            + functions.col("tuesday")
-            + functions.col("wednesday")
-            + functions.col("thursday")
-            + functions.col("friday")
+                f.col("monday")
+                + f.col("tuesday")
+                + f.col("wednesday")
+                + f.col("thursday")
+                + f.col("friday")
         )
-        == functions.lit(5),
+        == f.lit(5),
     ).withColumn(
         "is_weekend",
-        (functions.col("saturday") + functions.col("sunday")) >= functions.lit(1),
+        (f.col("saturday") + f.col("sunday")) >= f.lit(1),
     )
 
     df.show()
-    
+
     # Write to parquet
-    # df.write.mode("overwrite").parquet(output)
+    df.write.mode("overwrite").parquet(path_out)
+
 
 if __name__ == '__main__':
-    inputs = sys.argv[1]
-    output = sys.argv[2]
-    spark = SparkSession.builder.appName('example code').getOrCreate()
-    assert spark.version >= '3.0' # make sure we have Spark 3.0+
+    release = sys.argv[1]
+    folder = sys.argv[2]
+    spark = SparkSession.builder.appName('Calendar ETL').getOrCreate()
+    assert spark.version >= '3.0'  # make sure we have Spark 3.0+
     spark.sparkContext.setLogLevel('WARN')
     sc = spark.sparkContext
-    main(inputs, output)
+    main(folder, release)

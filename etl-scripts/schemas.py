@@ -1,5 +1,34 @@
 from pyspark.sql import types
 
+# dropped route_desc, route_url, route_color, route_text_color. 
+# route_desc and route_url always empty, route_color and route_text_color are not needed
+ROUTES_SCHEMA = types.StructType([
+    types.StructField("route_id", types.StringType(), True),
+    types.StructField("agency_id", types.StringType(), True),
+    types.StructField("route_short_name", types.StringType(), True),
+    types.StructField("route_long_name", types.StringType(), True), \
+    types.StructField("route_desc", types.StringType(), True),
+    types.StructField("route_type", types.IntegerType(), True),
+    types.StructField("route_url", types.StringType(), True), \
+    types.StructField("route_color", types.StringType(), True),
+    types.StructField("route_text_color", types.StringType(), True)
+])
+
+# dropped trip_short_name because its empty for all records, can enrich later using routes. 
+# Also dropped wheel_chair_accessible and bikes_allowed as it wont be used
+TRIPS_SCHEMA = types.StructType([
+    types.StructField("route_id", types.StringType(), True),
+    types.StructField("service_id", types.StringType(), True),
+    types.StructField("trip_id", types.StringType(), True),
+    types.StructField("trip_headsign", types.StringType(), True),
+    types.StructField("trip_short_name", types.StringType(), True),
+    types.StructField("direction_id", types.IntegerType(), True),
+    types.StructField("block_id", types.StringType(), True),
+    types.StructField("shape_id", types.StringType(), True),
+    types.StructField("wheelchair_accessible", types.StringType(), True),
+    types.StructField("bikes_allowed", types.StringType(), True)
+])
+
 TRANSFERS_SCHEMA = types.StructType([
     # These fields are required and always present
     types.StructField('from_stop_id', types.StringType(), nullable=False),
@@ -35,20 +64,20 @@ SHAPES_SCHEMA = types.StructType([
 # Don't think we need 'location_type', 'wheelchair_boarding, 'parent_station', or 'zone_id' for now
 # Think we still need 'stop_code', 8761 stops have differing ids and codes
 STOPS_SCHEMA = types.StructType([
-    types.StructField('stop_id',             types.IntegerType(), nullable=False),
-    types.StructField('stop_code',           types.IntegerType(), nullable=True),
-    types.StructField('stop_desc',           types.StringType(),  nullable=True),
-    types.StructField('stop_name',           types.StringType(),  nullable=True),
-    types.StructField('stop_lat',            types.DoubleType(),  nullable=True),
-    types.StructField('stop_lon',            types.DoubleType(),  nullable=True),
-    types.StructField('zone_id',             types.StringType(),  nullable=True),
-    types.StructField('stop_url',            types.StringType(),  nullable=True),
-    types.StructField('location_type',       types.StringType(),  nullable=True),
-    types.StructField('parent_station',      types.StringType(),  nullable=True),
-    types.StructField('stop_timezone',       types.StringType(),  nullable=True),
-    types.StructField('wheelchair_boarding', types.StringType(),  nullable=True),
-    types.StructField('level_id',            types.StringType(),  nullable=True),
-    types.StructField('platform_code',       types.StringType(),  nullable=True)
+    types.StructField('stop_id', types.IntegerType(), nullable=False),
+    types.StructField('stop_code', types.IntegerType(), nullable=True),
+    types.StructField('stop_desc', types.StringType(), nullable=True),
+    types.StructField('stop_name', types.StringType(), nullable=True),
+    types.StructField('stop_lat', types.DoubleType(), nullable=True),
+    types.StructField('stop_lon', types.DoubleType(), nullable=True),
+    types.StructField('zone_id', types.StringType(), nullable=True),
+    types.StructField('stop_url', types.StringType(), nullable=True),
+    types.StructField('location_type', types.StringType(), nullable=True),
+    types.StructField('parent_station', types.StringType(), nullable=True),
+    types.StructField('stop_timezone', types.StringType(), nullable=True),
+    types.StructField('wheelchair_boarding', types.StringType(), nullable=True),
+    types.StructField('level_id', types.StringType(), nullable=True),
+    types.StructField('platform_code', types.StringType(), nullable=True)
 ])
 
 # 'stop_headsign' is always null going to remove it.
