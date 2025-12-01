@@ -1,12 +1,8 @@
 import sys
 assert sys.version_info >= (3, 5) # make sure we have Python 3.5+
-import re
 
 from pyspark.sql import SparkSession, functions as F, types
 
-# add more functions as necessary
-temp_path = 'C:\School Work\Fall 2025\CPSC 732\Project\TransLink-Analysis\translink-data\processed-data\date=2025-11-30'
-white_space_regex = re.compile(r'\s+')
 
 def main(inputs, output):
     df = spark.read.parquet(inputs)
