@@ -7,7 +7,12 @@ def null_if_empty(col):
     return F.when(F.length(F.trim(col)) == 0, F.lit(None)).otherwise(F.trim(col))
 
 
-def main(in_csv_path: str, out_parquet_dir: str):
+def main(directory: str, release_date: str):
+    # ToDo - replace with S3 Bucket
+    filename = 'trips'
+    path_in = f'{directory}/raw/static/{release_date}/{filename}.txt'
+    path_out = f'{directory}/trusted/static/{filename}/{release_date}/'
+
     spark = (SparkSession.builder
              .appName("gtfs_trips_etl")
              .getOrCreate())
@@ -17,7 +22,7 @@ def main(in_csv_path: str, out_parquet_dir: str):
                  .option("header", True)
                  .option("mode", "PERMISSIVE")
                  .schema(TRIPS_SCHEMA)
-                 .csv(in_csv_path)
+                 .csv(path_in)
                  .drop("trip_short_name", "wheelchair_accessible", "bikes_allowed"))
 
     # transform the data
@@ -34,15 +39,13 @@ def main(in_csv_path: str, out_parquet_dir: str):
 
     trips_final = (trips_clean
                    .filter(F.col("trip_id").isNotNull())
-                   .select(
-        "route_id",
-        "service_id",
-        "trip_id",
-        "trip_headsign",
-        "direction_id",
-        "block_id",
-        "shape_id",
-    )
+                   .select("route_id",
+                           "service_id",
+                           "trip_id",
+                           "trip_headsign",
+                           "direction_id",
+                           "block_id",
+                           "shape_id", )
                    .dropDuplicates(["trip_id"])
                    )
 
@@ -50,7 +53,7 @@ def main(in_csv_path: str, out_parquet_dir: str):
     (trips_final.write
      .mode("overwrite")
      .option("compression", "snappy")
-     .parquet(out_parquet_dir))
+     .parquet(path_out))
 
     spark.stop()
 
@@ -59,4 +62,6 @@ if __name__ == "__main__":
     if len(sys.argv) != 3:
         print("Usage: spark-submit trips_etl.py <path/to/trips.txt> <out/parquet/dir>")
         sys.exit(1)
-    main(sys.argv[1], sys.argv[2])
+    release = sys.argv[1]
+    folder = sys.argv[2]
+    main(folder, release)
