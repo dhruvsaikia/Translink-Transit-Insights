@@ -4,32 +4,14 @@ assert sys.version_info >= (3, 5)  # make sure we have Python 3.5+
 
 from pyspark.sql import SparkSession, types
 from pyspark.sql import functions as f
+from schemas import CALENDAR_SCHEMA
 
-schema = types.StructType([
-    types.StructField("service_id", types.StringType()),
-    types.StructField("monday", types.StringType()),
-    types.StructField("tuesday", types.StringType()),
-    types.StructField("wednesday", types.StringType()),
-    types.StructField("thursday", types.StringType()),
-    types.StructField("friday", types.StringType()),
-    types.StructField("saturday", types.StringType()),
-    types.StructField("sunday", types.StringType()),
-    types.StructField("start_date", types.DateType()),
-    types.StructField("end_date", types.DateType()),
-])
-
-
-def main(directory: str, release_date: str):
-    # main logic starts here
-    # ToDo - replace with S3 Bucket
-    filename = 'calendar'
-    path_in = f'{directory}/raw/static/{release_date}/{filename}.txt'
-    path_out = f'{directory}/trusted/static/{filename}/{release_date}/'
+def main(path_in: str, path_out: str):
 
     # Read the CSV file
     df = spark.read.option("header", True) \
         .option("dateFormat", "yyyyMMdd") \
-        .schema(schema) \
+        .schema(CALENDAR_SCHEMA) \
         .csv(path_in)
 
     days = [
@@ -107,17 +89,21 @@ def main(directory: str, release_date: str):
         (f.col("saturday") + f.col("sunday")) >= f.lit(1),
     )
 
-    df.show()
+    # df.show()
 
     # Write to parquet
     df.write.mode("overwrite").parquet(path_out)
 
 
 if __name__ == '__main__':
-    release = sys.argv[1]
-    folder = sys.argv[2]
+    if len(sys.argv) < 3:
+        print("Usage: calendar_etl.py <input_path> <output_path>")
+        sys.exit(1)
+
+    input = sys.argv[1]
+    output = sys.argv[2]
     spark = SparkSession.builder.appName('Calendar ETL').getOrCreate()
     assert spark.version >= '3.0'  # make sure we have Spark 3.0+
     spark.sparkContext.setLogLevel('WARN')
     sc = spark.sparkContext
-    main(folder, release)
+    main(input, output)
