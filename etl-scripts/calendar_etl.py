@@ -19,12 +19,7 @@ schema = types.StructType([
 ])
 
 
-def main(directory: str, release_date: str):
-    # main logic starts here
-    # ToDo - replace with S3 Bucket
-    filename = 'calendar'
-    path_in = f'{directory}/raw/static/{release_date}/{filename}.txt'
-    path_out = f'{directory}/trusted/static/{filename}/{release_date}/'
+def main(path_in: str, path_out: str):
 
     # Read the CSV file
     df = spark.read.option("header", True) \
@@ -114,10 +109,14 @@ def main(directory: str, release_date: str):
 
 
 if __name__ == '__main__':
-    release = sys.argv[1]
-    folder = sys.argv[2]
+    if len(sys.argv) < 3:
+        print("Usage: calendar_etl.py <input_path> <output_path>")
+        sys.exit(1)
+
+    input = sys.argv[1]
+    output = sys.argv[2]
     spark = SparkSession.builder.appName('Calendar ETL').getOrCreate()
     assert spark.version >= '3.0'  # make sure we have Spark 3.0+
     spark.sparkContext.setLogLevel('WARN')
     sc = spark.sparkContext
-    main(folder, release)
+    main(input, output)
