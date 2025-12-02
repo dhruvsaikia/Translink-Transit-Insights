@@ -173,9 +173,9 @@ def main(static_root, realtime_root, out_dir):
 
 if __name__ == "__main__":
     # Hardcoded defaults; can be overridden via CLI args if desired later.
-    STATIC_ROOT = "../translink-data/static"
-    REALTIME_ROOT = "../translink-data/realtime"
-    OUTPUT = "../translink-data/output/bus_bunching.parquet"
+    STATIC_ROOT = "../translink-data/raw/static"
+    REALTIME_ROOT = "../translink-data/raw/realtime"
+    OUTPUT = "../translink-data/refined/bus_bunching"
 
     # Allow simple CLI override: python bus_bunching_analysis.py [static_root] [realtime_root] [out_dir]
     if len(sys.argv) >= 3:
