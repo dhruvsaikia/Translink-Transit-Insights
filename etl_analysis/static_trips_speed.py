@@ -68,8 +68,9 @@ def combine_and_calculate_duration(start_df: DataFrame, end_df: DataFrame) -> Da
     return result_df
 
 
-def write_data():
-    pass
+def write_data(data: DataFrame, folder_name):
+    path_out = f'{DIRECTORY}/refined/static_trips_speed/{folder_name}/'
+    data.write.parquet(path_out, mode='overwrite')
 
 
 # find the most-viewed page each hour
@@ -114,8 +115,7 @@ def run(analysis_date: str):
                                       f.round(f.col('total_distance_km') / f.col('duration_minutes') * 60, 2))
                           .orderBy(f.desc('total_distance_km'), f.asc('duration_minutes')))
 
-    path_out = f'{DIRECTORY}/refined/static_trips_speed/{analysis_date}/'
-    trips_time_dist_df.write.parquet(path_out, mode='overwrite')
+    write_data(trips_time_dist_df, analysis_date)
 
 
 if __name__ == '__main__':
