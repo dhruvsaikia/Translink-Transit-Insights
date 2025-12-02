@@ -23,7 +23,7 @@ def main(in_csv_path: str, out_parquet_dir: str):
     # transform the data
     trips_clean = (
         trips_raw
-        .withColumn("route_id", null_if_empty(F.øcol("route_id")))
+        .withColumn("route_id", null_if_empty(F.col("route_id")))
         .withColumn("service_id", null_if_empty(F.col("service_id")))
         .withColumn("trip_id", null_if_empty(F.col("trip_id")))
         .withColumn("trip_headsign", null_if_empty(F.col("trip_headsign")))
