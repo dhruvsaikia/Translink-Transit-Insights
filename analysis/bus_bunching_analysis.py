@@ -1,7 +1,6 @@
 from pyspark.sql import SparkSession, functions as F, Window
 import sys
 from pathlib import Path
-from schemas import TRIPS_SCHEMA
 
 
 def main(static_root, realtime_root, out_dir):
@@ -40,7 +39,7 @@ def main(static_root, realtime_root, out_dir):
 
     # Read curated trips parquet from the trusted layer to get trip_id and direction_id.
     # Expected location: translink-data/trusted/trips (relative to project root).
-    trusted_trips_path = static_root.parent / "trusted" / "trips"
+    trusted_trips_path = static_root.parent / "trusted" / "trips" / "2025-11-28"
     trips_df = (
         spark.read
         .parquet(str(trusted_trips_path))
@@ -76,10 +75,43 @@ def main(static_root, realtime_root, out_dir):
         )
     )
 
-    ordered_df.printSchema()
-    ordered_df.show(5, truncate=False)
+    # Step 2: compute headways between consecutive observations per
+    # route, direction, and stop. First, de-duplicate identical
+    # observations at the same stop/time.
+    dedup_df = ordered_df.dropDuplicates([
+        "route_id",
+        "direction_id",
+        "stop_id",
+        "event_time",
+        "trip_id",
+        "vehicle_id",
+    ])
 
-    # ordered_df.write.mode("overwrite").parquet(out_dir)
+    headway_window = (
+        Window
+        .partitionBy("route_id", "direction_id", "stop_id")
+        .orderBy("event_time")
+    )
+
+    headways_df = (
+        dedup_df
+        .withColumn("prev_event_time", F.lag("event_time").over(headway_window))
+        .withColumn(
+            "headway_seconds",
+            (F.col("event_time").cast("long") - F.col("prev_event_time").cast("long")),
+        )
+    )
+
+    # For inspection, only show rows where we have a meaningful headway
+    # and a non-null route_id.
+    headways_nonnull = headways_df.filter(
+        (F.col("headway_seconds").isNotNull()) & F.col("route_id").isNotNull()
+    )
+
+    headways_nonnull.printSchema()
+    headways_nonnull.show(20, truncate=False)
+
+    # headways_df.write.mode("overwrite").parquet(out_dir)
 
     # spark.stop()
 
