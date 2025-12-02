@@ -1,0 +1,76 @@
+import sys
+assert sys.version_info >= (3, 5) # make sure we have Python 3.5+
+
+from pyspark.sql import SparkSession, functions as F, types
+
+def load_clean_data(input):
+    df = spark.read.parquet(input)
+    filtered_df = (
+        df
+        .filter(F.col('arrival_delay').isNotNull())
+        .filter(F.col('departure_delay').isNotNull())
+        .filter(F.col('departure_time').isNotNull())
+        .filter(F.col('arrival_time').isNotNull())
+    )
+    return filtered_df
+
+def main(inputs, output):
+    df = load_clean_data(inputs)
+    df.cache()
+    # Average delay per route
+    route_performance = (
+        df.groupBy("route_id")
+        .agg(
+            F.avg((F.col("arrival_delay") > 0).cast("int")).alias("pct_late"),
+            F.avg((F.col("arrival_delay") < 0).cast("int")).alias("pct_early"),
+            F.avg((F.col("arrival_delay") == 0).cast("int")).alias("pct_on_time"),
+            F.avg(F.col("arrival_delay")).alias("avg_delay")
+        )
+    )
+    route_performance.write.mode('overwrite').parquet(output + '_route_performance')
+    
+    # Average delay per stop
+    stop_congestion = (
+        df.groupBy("stop_id")
+        .agg(
+            F.avg("arrival_delay").alias("avg_delay"),
+            F.avg((F.col("arrival_delay") > 0).cast("int")).alias("pct_late"),
+            F.avg((F.col("arrival_delay") < 0).cast("int")).alias("pct_early"),
+            F.avg((F.col("arrival_delay") == 0).cast("int")).alias("pct_on_time")
+        )
+    )
+    stop_congestion.write.mode('overwrite').parquet(output + '_stops')
+    
+    # Average delay per route by stop
+    stop_summary = (
+        df.groupBy("route_id", "stop_id")
+        .agg(
+            F.avg("arrival_delay").alias("avg_delay_sec"),
+            F.avg((F.col("arrival_delay") > 0).cast("int")).alias("pct_late"),
+            F.count("*").alias("num_samples")
+        )
+    )
+    stop_summary.write.parquet(output + '_route_stop_performance', mode='overwrite')
+    
+    # 30 second buckets for histogram
+    df2 = df.withColumn(
+        "delay_bucket_sec",
+        (F.floor(F.col("arrival_delay") / 30) * 30)
+    )
+
+    hist = (
+        df2.groupBy("route_id", "delay_bucket_sec")
+            .count()
+    )
+    hist.write.parquet(output + '_route_delay_histogram', mode='overwrite')
+
+    
+
+if __name__ == '__main__':
+    inputs = sys.argv[1]
+    output = sys.argv[2]
+    spark = SparkSession.builder.appName('example code').getOrCreate()
+    assert spark.version >= '3.0' # make sure we have Spark 3.0+
+    spark.sparkContext.setLogLevel('ERROR')
+    sc = spark.sparkContext
+    main(inputs, output)
