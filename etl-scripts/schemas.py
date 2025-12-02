@@ -95,3 +95,23 @@ STOP_TIMES_SCHEMA = types.StructType([
     types.StructField('shape_dist_traveled', types.DoubleType(), nullable=True),
     types.StructField('timepoint', types.IntegerType(), nullable=True)
 ])
+
+
+CALENDAR_SCHEMA = types.StructType([
+    types.StructField("service_id", types.StringType()),
+    types.StructField("monday", types.StringType()),
+    types.StructField("tuesday", types.StringType()),
+    types.StructField("wednesday", types.StringType()),
+    types.StructField("thursday", types.StringType()),
+    types.StructField("friday", types.StringType()),
+    types.StructField("saturday", types.StringType()),
+    types.StructField("sunday", types.StringType()),
+    types.StructField("start_date", types.DateType()),
+    types.StructField("end_date", types.DateType()),
+])
+
+CALENDAR_DATES_SCHEMA = types.StructType([
+    types.StructField("service_id", types.StringType()),
+    types.StructField("date", types.DateType()),
+    types.StructField("exception_type", types.StringType()),
+])

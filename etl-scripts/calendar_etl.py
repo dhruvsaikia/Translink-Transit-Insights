@@ -4,27 +4,14 @@ assert sys.version_info >= (3, 5)  # make sure we have Python 3.5+
 
 from pyspark.sql import SparkSession, types
 from pyspark.sql import functions as f
-
-schema = types.StructType([
-    types.StructField("service_id", types.StringType()),
-    types.StructField("monday", types.StringType()),
-    types.StructField("tuesday", types.StringType()),
-    types.StructField("wednesday", types.StringType()),
-    types.StructField("thursday", types.StringType()),
-    types.StructField("friday", types.StringType()),
-    types.StructField("saturday", types.StringType()),
-    types.StructField("sunday", types.StringType()),
-    types.StructField("start_date", types.DateType()),
-    types.StructField("end_date", types.DateType()),
-])
-
+from schemas import CALENDAR_SCHEMA
 
 def main(path_in: str, path_out: str):
 
     # Read the CSV file
     df = spark.read.option("header", True) \
         .option("dateFormat", "yyyyMMdd") \
-        .schema(schema) \
+        .schema(CALENDAR_SCHEMA) \
         .csv(path_in)
 
     days = [
@@ -102,7 +89,7 @@ def main(path_in: str, path_out: str):
         (f.col("saturday") + f.col("sunday")) >= f.lit(1),
     )
 
-    df.show()
+    # df.show()
 
     # Write to parquet
     df.write.mode("overwrite").parquet(path_out)
