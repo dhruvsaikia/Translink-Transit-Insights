@@ -37,19 +37,31 @@ def main(static_root, realtime_root, out_dir):
         F.from_unixtime(F.col("arrival_time")).cast("timestamp"),
     )
 
+    # After reading rt_df and adding event_time: drop to avoid ambiguos route_id
+    rt_df = rt_df.drop("route_id")
+
     # Read curated trips parquet from the trusted layer to get trip_id and direction_id.
     # Expected location: translink-data/trusted/trips (relative to project root).
     trusted_trips_path = static_root.parent / "trusted" / "trips" / "2025-11-28"
     trips_df = (
         spark.read
         .parquet(str(trusted_trips_path))
-        .select("trip_id", "direction_id")
+        .select("trip_id", "direction_id", "route_id")
     )
+
+    #print schema and show first 5 rows
+    rt_df.printSchema()
+    rt_df.show(5)
+    trips_df.printSchema()
+    trips_df.show(5)
+
+    # spark.stop()
 
     rt_enriched = (
         rt_df
         .join(trips_df, on="trip_id", how="left")
     )
+
 
     # Window for ordering within each route + direction.
     w = (
@@ -103,9 +115,18 @@ def main(static_root, realtime_root, out_dir):
     )
 
     # For inspection, only show rows where we have a meaningful headway
-    # and a non-null route_id.
-    headways_nonnull = headways_df.filter(
-        (F.col("headway_seconds").isNotNull()) & F.col("route_id").isNotNull()
+    # and a non-null route_id, and compute an initial bus bunching flag
+    # based on a 180-second threshold.
+    headways_nonnull = (
+        headways_df
+        .filter(
+            (F.col("headway_seconds").isNotNull()) &
+            F.col("route_id").isNotNull()
+        )
+        .withColumn(
+            "is_bunched",
+            F.col("headway_seconds") < F.lit(180),  # 3 minutes
+        )
     )
 
     headways_nonnull.printSchema()
