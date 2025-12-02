@@ -1,0 +1,100 @@
+from pyspark.sql import SparkSession, functions as F, Window
+import sys
+from pathlib import Path
+from schemas import TRIPS_SCHEMA
+
+
+def main(static_root, realtime_root, out_dir):
+    """Detect and quantify bus bunching using GTFS static + realtime data.
+
+    Parameters
+    ----------
+    static_root : str
+        Root folder containing GTFS static data (e.g. translink-data/static).
+    realtime_root : str
+        Root folder containing GTFS realtime data (e.g. translink-data/realtime).
+    out_dir : str
+        Output folder for aggregated bus bunching metrics.
+    """
+
+    spark = SparkSession.builder.appName("Analysis_Bus_Bunching").getOrCreate()
+
+    static_root = Path(static_root)
+    realtime_root = Path(realtime_root)
+
+    # ------------------------------------------------------------------
+    # Step 1: For each route + direction, order vehicles by timestamp and
+    # a distance proxy along the route (here we use stop_sequence).
+    # ------------------------------------------------------------------
+
+    # Read all GTFS-RT parquet snapshots under the realtime root.
+    # This assumes a layout like realtime_root/2025-11-30/gtfs_rt_*.parquet.
+    realtime_pattern = str(realtime_root / "*" / "gtfs_rt_*.parquet")
+    rt_df = spark.read.parquet(realtime_pattern)
+
+    # Derive a proper timestamp from arrival_time (epoch seconds).
+    rt_df = rt_df.withColumn(
+        "event_time",
+        F.from_unixtime(F.col("arrival_time")).cast("timestamp"),
+    )
+
+    # Read curated trips parquet from the trusted layer to get trip_id and direction_id.
+    # Expected location: translink-data/trusted/trips (relative to project root).
+    trusted_trips_path = static_root.parent / "trusted" / "trips"
+    trips_df = (
+        spark.read
+        .parquet(str(trusted_trips_path))
+        .select("trip_id", "direction_id")
+    )
+
+    rt_enriched = (
+        rt_df
+        .join(trips_df, on="trip_id", how="left")
+    )
+
+    # Window for ordering within each route + direction.
+    w = (
+        Window
+        .partitionBy("route_id", "direction_id")
+        .orderBy("event_time", "stop_sequence")
+    )
+
+    ordered_df = (
+        rt_enriched
+        .withColumn("order_index", F.row_number().over(w))
+        .select(
+            "route_id",
+            "direction_id",
+            "trip_id",
+            "vehicle_id",
+            "event_time",
+            "stop_id",
+            "stop_sequence",
+            "arrival_delay",
+            "departure_delay",
+            "order_index",
+        )
+    )
+
+    ordered_df.printSchema()
+    ordered_df.show(5, truncate=False)
+
+    # ordered_df.write.mode("overwrite").parquet(out_dir)
+
+    # spark.stop()
+
+
+if __name__ == "__main__":
+    # Hardcoded defaults; can be overridden via CLI args if desired later.
+    STATIC_ROOT = "../translink-data/static"
+    REALTIME_ROOT = "../translink-data/realtime"
+    OUTPUT = "../translink-data/output/bus_bunching.parquet"
+
+    # Allow simple CLI override: python bus_bunching_analysis.py [static_root] [realtime_root] [out_dir]
+    if len(sys.argv) >= 3:
+        STATIC_ROOT = sys.argv[1]
+        REALTIME_ROOT = sys.argv[2]
+    if len(sys.argv) >= 4:
+        OUTPUT = sys.argv[3]
+
+    main(STATIC_ROOT, REALTIME_ROOT, OUTPUT)
