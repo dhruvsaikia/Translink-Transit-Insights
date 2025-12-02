@@ -85,20 +85,17 @@ def run(analysis_date: str):
     w = Window.partitionBy('trip_id').orderBy(f.col('stop_sequence').desc())
     last_stop_sequence_df = (stop_times_df.withColumn('rn', f.row_number().over(w))
                              .filter(f.col('rn') == 1)
-                             .drop('rn', 'departure_time')).cache()
-    start_stop_sequence_df = stop_times_df.filter(f.col('stop_sequence') == 1).drop('arrival_time').cache()
+                             .drop('rn', 'departure_time'))
+    start_stop_sequence_df = stop_times_df.filter(f.col('stop_sequence') == 1).drop('arrival_time')
 
-    final_stop_times_df = combine_and_calculate_duration(start_stop_sequence_df, last_stop_sequence_df).cache()
-
-    last_stop_sequence_df.unpersist()
-    start_stop_sequence_df.unpersist()
+    final_stop_times_df = combine_and_calculate_duration(start_stop_sequence_df, last_stop_sequence_df)
 
     routes_df = (read_data('routes', '2025-11-28')
-                 .select(['route_id', 'route_family', 'route_display', 'route_long_name']).cache())
+                 .select(['route_id', 'route_family', 'route_display', 'route_long_name']))
 
     trips_df = (read_data('trips', '2025-11-28')
                 # block_id represents what bus or train or boat, not relevant
-                .drop('block_id').cache())
+                .drop('block_id'))
 
     trips_routs_df = trips_df.join(routes_df, 'route_id', 'inner')
 
