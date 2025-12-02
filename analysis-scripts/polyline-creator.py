@@ -2,7 +2,7 @@ import sys
 assert sys.version_info >= (3, 5) # make sure we have Python 3.5+
 
 from pyspark.sql import SparkSession, functions as F, Window
-from schemas import SHAPES_SCHEMA
+from analysis_schemas import SHAPES_SCHEMA
 
 # add more functions as necessary
 
