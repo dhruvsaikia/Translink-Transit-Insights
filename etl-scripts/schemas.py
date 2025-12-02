@@ -19,7 +19,7 @@ ROUTES_SCHEMA = types.StructType([
 TRIPS_SCHEMA = types.StructType([
     types.StructField("route_id", types.StringType(), True),
     types.StructField("service_id", types.StringType(), True),
-    types.StructField("trip_id", types.StringType(), True),
+    types.StructField("trip_id", types.IntegerType(), True),
     types.StructField("trip_headsign", types.StringType(), True),
     types.StructField("trip_short_name", types.StringType(), True),
     types.StructField("direction_id", types.IntegerType(), True),
@@ -95,7 +95,6 @@ STOP_TIMES_SCHEMA = types.StructType([
     types.StructField('shape_dist_traveled', types.DoubleType(), nullable=True),
     types.StructField('timepoint', types.IntegerType(), nullable=True)
 ])
-
 
 CALENDAR_SCHEMA = types.StructType([
     types.StructField("service_id", types.StringType()),
