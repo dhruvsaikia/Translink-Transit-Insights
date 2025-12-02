@@ -129,8 +129,42 @@ def main(static_root, realtime_root, out_dir):
         )
     )
 
-    headways_nonnull.printSchema()
-    headways_nonnull.show(20, truncate=False)
+
+
+    agg_df = (
+        headways_nonnull
+        .groupBy("route_id", "direction_id", "stop_id")
+        .agg(
+            F.count("*").alias("n_obs"),
+            F.sum(F.when(F.col("is_bunched"), 1).otherwise(0)).alias("n_bunched"),
+            F.avg("headway_seconds").alias("avg_headway_sec"),
+            F.expr("percentile_approx(headway_seconds, 0.5)").alias("median_headway_sec"),
+        )
+        .withColumn("bunching_rate", F.col("n_bunched") / F.col("n_obs"))
+    )
+
+    route_df = (
+        agg_df
+        .groupBy("route_id", "direction_id")
+        .agg(
+            F.sum("n_obs").alias("n_obs"),
+            F.sum("n_bunched").alias("n_bunched"),
+            # weighted avg headway across stops on the route/direction
+            (F.sum(F.col("avg_headway_sec") * F.col("n_obs")) / F.sum("n_obs")).alias("avg_headway_sec"),
+        )
+        .withColumn("bunching_rate", F.col("n_bunched") / F.col("n_obs"))
+    )
+
+    route_df = route_df.filter(F.col("n_obs") >= 50)  # 50 observations threshold
+
+    route_df.orderBy(F.desc("bunching_rate")).show(50, truncate=False)
+
+    # headways_nonnull.printSchema()
+    # headways_nonnull.show(20, truncate=False)
+    # agg_df.printSchema()
+    # agg_df.show(20, truncate=False)
+
+    # agg_df.orderBy(F.desc("bunching_rate")).show(50, truncate=False)
 
     # headways_df.write.mode("overwrite").parquet(out_dir)
 
