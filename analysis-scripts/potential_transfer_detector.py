@@ -57,8 +57,9 @@ def main(trusted_static_root, release_date, out_dir):
         spark.read
         .schema(ROUTES_SCHEMA_ANALYSIS)
         .parquet(str(routes_path))
-        .select("route_id", "route_display")
     )
+
+    # routes_df.show()
 
     # COMPUTE NEARBY STOP PAIRS using haversine https://en.wikipedia.org/wiki/Haversine_formula
 
@@ -141,7 +142,7 @@ def main(trusted_static_root, release_date, out_dir):
     )
 
 
-    stop_times.show()
+    # stop_times.show()
 
     # BUILD SCHEDULED ARRIVAL AND DEPARTURE EVENTS
     # We treat each row in stop_times as both an arrival and a departure at that stop, with its own scheduled times.
@@ -196,10 +197,10 @@ def main(trusted_static_root, release_date, out_dir):
 
     # Join to departures to form scheduled transfer connections
     # We now join candidate arrivals to departures at nearby to_stop_id, such that the departure time is after the arrival.
-    # We’ll compute layover_sec = dep_sec − arr_sec one minute rule (layover_sec >= 60).
+    # We’ll compute layover_sec = dep_sec − arr_sec (layover_sec >= 20).
 
 
-    MIN_LAYOVER_SEC = 60          # drop < 1 min
+    MIN_LAYOVER_SEC = 20          # drop < 20 seconds
     MAX_LAYOVER_SEC = 20 * 60     # drop ultra-long transfers (> 20 min)
 
     transfers_raw = (
@@ -270,11 +271,14 @@ def main(trusted_static_root, release_date, out_dir):
     # Attach human-readable route labels for from/to routes using routes_df
     from_route_labels = routes_df.select(
         F.col("route_id").alias("from_route_id"),
-        F.col("route_display").alias("from_route_label")
+        F.col("route_display").alias("from_route_label"),
+        F.col("route_long_name").alias("from_route_long_name")
     )
+
     to_route_labels = routes_df.select(
         F.col("route_id").alias("to_route_id"),
-        F.col("route_display").alias("to_route_label")
+        F.col("route_display").alias("to_route_label"),
+        F.col("route_long_name").alias("to_route_long_name")
     )
 
     route_pair_stats = (
@@ -282,6 +286,17 @@ def main(trusted_static_root, release_date, out_dir):
         .join(from_route_labels, on="from_route_id", how="left")
         .join(to_route_labels, on="to_route_id", how="left")
     )
+
+    # Filter between max achievable human speed by foot The record is 44.72 km/h (27.78 mph) https://en.wikipedia.org/wiki/Footspeed
+    MAX_HUMAN_SPEED_KMH = 44.72
+
+    route_pair_stats = route_pair_stats.filter(F.col("max_required_speed_kmh") <= MAX_HUMAN_SPEED_KMH)
+
+    # sort by max_required_speed_kmh
+    route_pair_stats = route_pair_stats.orderBy(F.col("max_required_speed_kmh").desc())
+    
+    
+    
 
     route_pair_stats.show(50, truncate=False)
 
