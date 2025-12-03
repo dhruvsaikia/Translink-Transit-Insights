@@ -8,12 +8,13 @@ services:
     working_dir: /opt/app
     volumes:
       - ./:/opt/app
-    entrypoint: ["/bin/bash", "-c"]
-    command: >
-      /opt/app/etl.sh && /opt/app/analysis.sh
+    entrypoint:
+      - /bin/bash
+      - -lc
+      - /opt/app/etl.sh; /opt/app/analysis.sh
     environment:
       RUN_ETL: "1"
-      RUN_ANALYSIS: "1"
+      RUN_ANALYSIS: "0"
 
 
 
