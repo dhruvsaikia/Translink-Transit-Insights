@@ -96,14 +96,16 @@ def main(path_in: str, path_out: str):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 3:
-        print("Usage: calendar_etl.py <input_path> <output_path>")
+    if len(sys.argv) != 3:
+        print("Usage: calendar_etl.py <release_date> <base_directory>")
         sys.exit(1)
 
-    input = sys.argv[1]
-    output = sys.argv[2]
+    release = sys.argv[1]
+    folder = sys.argv[2]
+    path_in = f"{folder}/raw/static/{release}/calendar.txt"
+    path_out = f"{folder}/trusted/calendar/{release}/"
     spark = SparkSession.builder.appName('Calendar ETL').getOrCreate()
     assert spark.version >= '3.0'  # make sure we have Spark 3.0+
     spark.sparkContext.setLogLevel('WARN')
     sc = spark.sparkContext
-    main(input, output)
+    main(path_in, path_out)

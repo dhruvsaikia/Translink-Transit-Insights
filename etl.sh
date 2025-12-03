@@ -10,8 +10,15 @@ echo "[ETL] $(date -Iseconds) ETL scripts running ..."
 
 COMMON="/opt/spark/bin/spark-submit --master spark://spark-master:7077"
 
-$COMMON etl-scripts/calendar_etl.py translink-data/raw/static/2025-11-21/calendar.txt translink-data/trusted/calendar/2025-11-21
-$COMMON etl-scripts/calendar_dates_etl.py translink-data/raw/static/2025-11-21/calendar_dates.txt translink-data/trusted/calendar_dates/2025-11-21
+$COMMON etl-scripts/calendar_etl.py 2025-11-21 translink-data
+$COMMON etl-scripts/calendar_dates_etl.py 2025-11-21 translink-data
+
+$COMMON etl-scripts/routes_etl.py 2025-11-21 translink-data
+$COMMON etl-scripts/stops_etl.py 2025-11-21 translink-data
+$COMMON etl-scripts/stop_times_etl.py 2025-11-21 translink-data
+$COMMON etl-scripts/shapes_etl.py 2025-11-21 translink-data
+$COMMON etl-scripts/transfers_etl.py 2025-11-21 translink-data
+$COMMON etl-scripts/trips_etl.py 2025-11-21 translink-data
 
 
 
