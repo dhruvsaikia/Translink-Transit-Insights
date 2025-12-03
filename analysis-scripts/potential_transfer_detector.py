@@ -1,7 +1,7 @@
 from pyspark.sql import SparkSession
 import sys
 from pathlib import Path
-from analysis_schemas import STOPS_SCHEMA_ANALYSIS, TRIPS_SCHEMA_ANALYSIS, STOP_TIMES_SCHEMA_ANALYSIS
+from analysis_schemas import STOPS_SCHEMA_ANALYSIS, TRIPS_SCHEMA_ANALYSIS, STOP_TIMES_SCHEMA_ANALYSIS, ROUTES_SCHEMA_ANALYSIS
 from pyspark.sql import functions as F
 
 SCRIPT_DIR = Path(__file__).resolve().parent          # .../TransLink-Analysis/analysis-scripts
@@ -33,6 +33,7 @@ def main(trusted_static_root, release_date, out_dir):
     stops_path = trusted_static_root / "stops" / f"{release_date}"
     trips_path = trusted_static_root / "trips" / f"{release_date}"
     stop_times_path = trusted_static_root / "stop_times" / f"{release_date}"
+    routes_path = trusted_static_root / "routes" / f"{release_date}"
 
     stop_times_df = (
         spark.read
@@ -51,6 +52,12 @@ def main(trusted_static_root, release_date, out_dir):
         .schema(TRIPS_SCHEMA_ANALYSIS) 
         .parquet(str(trips_path))
         .select("trip_id", "route_id", "service_id")
+    )
+    routes_df = (
+        spark.read
+        .schema(ROUTES_SCHEMA_ANALYSIS)
+        .parquet(str(routes_path))
+        .select("route_id", "route_display")
     )
 
     # COMPUTE NEARBY STOP PAIRS using haversine https://en.wikipedia.org/wiki/Haversine_formula
@@ -227,33 +234,58 @@ def main(trusted_static_root, release_date, out_dir):
     # for reference ~1.3 m/s ≈ 4.7 km/h = normal walk
     # ≥2.0 m/s ≈ 7.2 km/h = jogging
 
-    
+    transfers_with_speed = (
+        transfers_raw
+        .withColumn("required_speed_mps", F.col("distance_m") / F.col("layover_sec"))
+        .withColumn("required_speed_kmh", F.col("required_speed_mps") * 3.6)
+    )
+
+    # transfers_with_speed.show()
+
+    # Top worst individual transfers
+
+    worst_transfers_events = (
+        transfers_with_speed
+        .orderBy(F.col("required_speed_mps").desc(), F.col("distance_m").desc())
+        .limit(100)
+    )
+
+    # Aggregate: “between which routes are layovers very tight?”
+
+    route_pair_stats = (
+        transfers_with_speed
+        .filter(F.col("from_route_id") != F.col("to_route_id"))  # only cross-route transfers
+        .groupBy("from_route_id", "to_route_id")
+        .agg(
+            F.count("*").alias("num_scheduled_transfers"),
+            F.min("layover_sec").alias("min_layover_sec"),
+            F.max("distance_m").alias("max_distance_m"),
+            F.max("required_speed_mps").alias("max_required_speed_mps"),
+            F.max("required_speed_kmh").alias("max_required_speed_kmh")
+        )
+        .filter(F.col("num_scheduled_transfers") >= 5)  # ignore very rare route pairs
+        .orderBy(F.col("max_required_speed_mps").desc())
+    )
+
+    # Attach human-readable route labels for from/to routes using routes_df
+    from_route_labels = routes_df.select(
+        F.col("route_id").alias("from_route_id"),
+        F.col("route_display").alias("from_route_label")
+    )
+    to_route_labels = routes_df.select(
+        F.col("route_id").alias("to_route_id"),
+        F.col("route_display").alias("to_route_label")
+    )
+
+    route_pair_stats = (
+        route_pair_stats
+        .join(from_route_labels, on="from_route_id", how="left")
+        .join(to_route_labels, on="to_route_id", how="left")
+    )
+
+    route_pair_stats.show(50, truncate=False)
 
 
-
-
-
-
-    transfers_raw.show()
-
-
-
-    arrivals_with_near.show()
-    # arrivals.show()
-    # departures.show()
-
-
-
-    # nearby_stops = nearby_stops.cache()
-
-    # nearby_stops.show()
-
-    # stop_times_df.show()
-    # stops_df.show()
-    # trips_df.show()
-
-
-    # TODO: add logic for detecting potential transfers here
 
     # spark.stop()
 
