@@ -66,18 +66,18 @@ SHAPES_SCHEMA = types.StructType([
 STOPS_SCHEMA = types.StructType([
     types.StructField('stop_id', types.IntegerType(), nullable=False),
     types.StructField('stop_code', types.IntegerType(), nullable=True),
-    types.StructField('stop_desc', types.StringType(), nullable=True),
     types.StructField('stop_name', types.StringType(), nullable=True),
+    types.StructField('stop_desc', types.StringType(), nullable=True),
     types.StructField('stop_lat', types.DoubleType(), nullable=True),
     types.StructField('stop_lon', types.DoubleType(), nullable=True),
     types.StructField('zone_id', types.StringType(), nullable=True),
     types.StructField('stop_url', types.StringType(), nullable=True),
     types.StructField('location_type', types.StringType(), nullable=True),
     types.StructField('parent_station', types.StringType(), nullable=True),
-    types.StructField('stop_timezone', types.StringType(), nullable=True),
+    # types.StructField('stop_timezone', types.StringType(), nullable=True),
     types.StructField('wheelchair_boarding', types.StringType(), nullable=True),
-    types.StructField('level_id', types.StringType(), nullable=True),
-    types.StructField('platform_code', types.StringType(), nullable=True)
+    # types.StructField('level_id', types.StringType(), nullable=True),
+    # types.StructField('platform_code', types.StringType(), nullable=True)
 ])
 
 # 'stop_headsign' is always null going to remove it.
