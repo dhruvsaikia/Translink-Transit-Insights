@@ -34,7 +34,7 @@ def main(trusted_static_root, release_date, out_dir):
         spark.read
         .schema(STOPS_SCHEMA_ANALYSIS)
         .parquet(str(stops_path))
-        .select("stop_id", "stop_desc", "stop_lat", "stop_lon")
+        .select("stop_id", "stop_code", "stop_desc", "stop_lat", "stop_lon")
     )
     trips_df = (
         spark.read
@@ -83,11 +83,23 @@ def main(trusted_static_root, release_date, out_dir):
         .select(
             F.col("a.stop_id").alias("from_stop_id"),
             F.col("b.stop_id").alias("to_stop_id"),
-            F.col("a.stop_name").alias("from_stop_name"),
-            F.col("b.stop_name").alias("to_stop_name"),
+            F.concat_ws(
+                " - ",
+                F.col("a.stop_code").cast("string"), # using stop code as well as stop desc for human readable label
+                F.col("a.stop_desc")
+            ).alias("from_stop_name"),
+            F.concat_ws(
+                " - ",
+                F.col("b.stop_code").cast("string"),
+                F.col("b.stop_desc")
+            ).alias("to_stop_name"),
             "distance_m"
         )
     )
+
+    # PARSE SCHEDULED TIMES
+    # We’ll work in seconds since midnight 
+    # so we can subtract times easily (GTFS allows hour > 23 for after-midnight).
 
     nearby_stops = nearby_stops.cache()
 
