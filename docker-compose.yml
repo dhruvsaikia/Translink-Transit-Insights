@@ -9,11 +9,12 @@ services:
     volumes:
       - ./:/opt/app
     entrypoint: ["/bin/bash", "-c"]
-    command:
-      - /opt/app/etl.sh
+    command: >
+      /opt/app/etl.sh && /opt/app/analysis.sh
+    environment:
+      RUN_ETL: "1"
+      RUN_ANALYSIS: "1"
 
-# add more etl scripts here
-# $$COMMON etl-scripts/more_scripts.py input output
 
 
 
