@@ -2,7 +2,7 @@ import sys
 
 assert sys.version_info >= (3, 5)  # make sure we have Python 3.5+
 from pyspark.sql import SparkSession, DataFrame, functions as f, Window
-from schemas_trusted import STOP_TIMES_SCHEMA, ROUTES_SCHEMA, TRIPS_SCHEMA, SHAPES_SCHEMA
+from schemas import STOP_TIMES_SCHEMA, ROUTES_SCHEMA, TRIPS_SCHEMA, SHAPES_SCHEMA
 
 # TODO - update for S3 compatibility
 DIRECTORY = '/home/kag18/BDLab/TransLink-Analysis/translink-data'
