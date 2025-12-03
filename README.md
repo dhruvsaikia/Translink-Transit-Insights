@@ -36,6 +36,7 @@ pip install -r requirements.txt
 ### etl-scripts:
 These scripts require input args. For example:
 shapes.etl 
+
 ## Data Collection Script
 ### Dependencies
 pip install requests gtfs-realtime-bindings protobuf
@@ -47,3 +48,4 @@ pip install pyarrow (Allows pandas to save as parquet)
 ### Dependencies
 pip install python-dotenv
 pip install pyarrow
+
