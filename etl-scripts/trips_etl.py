@@ -8,12 +8,11 @@ def null_if_empty(col):
 
 
 def main(directory: str, release_date: str):
+    # ToDo - replace with S3 Bucket
     filename = 'trips'
     path_in = f'{directory}/raw/static/{release_date}/{filename}.txt'
     path_out = f'{directory}/trusted/static/{filename}/{release_date}/'
 
-    print(f"Reading from: {path_in}")
-    print(f"Writing to:   {path_out}")
     
     spark = (SparkSession.builder
              .appName("gtfs_trips_etl")
@@ -41,15 +40,13 @@ def main(directory: str, release_date: str):
 
     trips_final = (trips_clean
                    .filter(F.col("trip_id").isNotNull())
-                   .select(
-        "route_id",
-        "service_id",
-        "trip_id",
-        "trip_headsign",
-        "direction_id",
-        "block_id",
-        "shape_id",
-    )
+                   .select("route_id",
+                           "service_id",
+                           "trip_id",
+                           "trip_headsign",
+                           "direction_id",
+                           "block_id",
+                           "shape_id", )
                    .dropDuplicates(["trip_id"])
                    )
 
