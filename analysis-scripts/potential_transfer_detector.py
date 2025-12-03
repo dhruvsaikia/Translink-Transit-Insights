@@ -10,6 +10,16 @@ PROJECT_ROOT = SCRIPT_DIR.parent                      # .../TransLink-Analysis
 DEFAULT_TRUSTED_STATIC_ROOT = PROJECT_ROOT / "translink-data" / "trusted" / "static"
 DEFAULT_OUTPUT_ROOT = PROJECT_ROOT / "translink-data" / "refined" / "potential_transfers"
 
+def time_to_sec(col):
+    parts = F.split(col, ":")
+    # hour can be > 23 in GTFS
+    return (
+        parts.getItem(0).cast("int") * 3600 +
+        parts.getItem(1).cast("int") * 60 +
+        parts.getItem(2).cast("int")
+    )
+
+
 def main(trusted_static_root, release_date, out_dir):
     spark = (
         SparkSession.builder
@@ -34,7 +44,7 @@ def main(trusted_static_root, release_date, out_dir):
         spark.read
         .schema(STOPS_SCHEMA_ANALYSIS)
         .parquet(str(stops_path))
-        .select("stop_id", "stop_code", "stop_desc", "stop_lat", "stop_lon")
+        .select("stop_id", "stop_code", "stop_desc", "stop_lat", "stop_lon") # the stop_name is NULL for all records in the dataset
     )
     trips_df = (
         spark.read
@@ -101,9 +111,97 @@ def main(trusted_static_root, release_date, out_dir):
     # We’ll work in seconds since midnight 
     # so we can subtract times easily (GTFS allows hour > 23 for after-midnight).
 
-    nearby_stops = nearby_stops.cache()
+    stop_times = (
+        stop_times_df
+        .filter(F.col("arrival_time").isNotNull() & F.col("departure_time").isNotNull())
+        .withColumn("arr_sec", time_to_sec(F.col("arrival_time")))
+        .withColumn("dep_sec", time_to_sec(F.col("departure_time")))
+        .join(trips_df, "trip_id", "inner")
+        .join(
+            stops_df.select("stop_id", "stop_code", "stop_desc"),
+            "stop_id",
+            "left"
+        )
+        .withColumn(
+            "stop_label",
+            F.concat_ws(
+                " - ",
+                F.col("stop_code").cast("string"),
+                F.col("stop_desc")
+            )
+        )
+        .cache()
+    )
 
-    nearby_stops.show()
+
+    stop_times.show()
+
+    # BUILD SCHEDULED ARRIVAL AND DEPARTURE EVENTS
+    # We treat each row in stop_times as both an arrival and a departure at that stop, with its own scheduled times.
+
+    arrivals = (
+        stop_times
+        # optional: only stops where you can alight (drop_off_type != 1)
+        # .filter((F.col("drop_off_type").isNull()) | (F.col("drop_off_type") != "1"))
+        .select(
+            "service_id",
+            F.col("route_id").alias("from_route_id"),
+            F.col("trip_id").alias("from_trip_id"),
+            F.col("stop_id").alias("from_stop_id"),
+            F.col("stop_code").alias("from_stop_code"),
+            F.col("stop_desc").alias("from_stop_desc"),
+            F.col("stop_label").alias("from_stop_label"), # using stop label we defined earlier, we cant use stop_name
+            "arr_sec"
+        )
+    )
+
+    departures = (
+        stop_times
+        # optional: only stops where you can board (pickup_type != 1)
+        # .filter((F.col("pickup_type").isNull()) | (F.col("pickup_type") != "1"))
+        .select(
+            "service_id",
+            F.col("route_id").alias("to_route_id"),
+            F.col("trip_id").alias("to_trip_id"),
+            F.col("stop_id").alias("to_stop_id"),
+            F.col("stop_code").alias("to_stop_code"),
+            F.col("stop_desc").alias("to_stop_desc"),
+            F.col("stop_label").alias("to_stop_label"), # using stop label we defined earlier, we cant use stop_name
+            "dep_sec"
+        )
+    )
+
+    # Attach nearby stops to arrivals
+
+    # For each scheduled arrival at from_stop_id, 
+    # we want all nearby to_stop_id that are within MAX_DIST_M walking distance.
+
+    arrivals_with_near = (
+        arrivals
+        .join(
+            nearby_stops,
+            on="from_stop_id",   # uses from_stop_id from arrivals + from_stop_id from nearby_stops
+            how="inner"
+        )
+        # Columns now: service_id, from_route_id, from_trip_id, from_stop_id, from_stop_name,
+        # from_stop_name (from nearby), to_stop_id, to_stop_name, arr_sec, distance_m
+    )
+
+    # Join to departures to form scheduled transfer connections
+    # We now join candidate arrivals to departures at nearby to_stop_id, such that the departure time is after the arrival.
+    # We’ll compute layover_sec = dep_sec − arr_sec one minute rule (layover_sec >= 60).
+
+
+
+    arrivals_with_near.show()
+    # arrivals.show()
+    # departures.show()
+
+
+
+    # nearby_stops = nearby_stops.cache()
+
+    # nearby_stops.show()
 
     # stop_times_df.show()
     # stops_df.show()
