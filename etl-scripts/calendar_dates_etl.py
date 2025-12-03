@@ -49,7 +49,7 @@ if __name__ == '__main__':
     release = sys.argv[1]
     folder = sys.argv[2]
     path_in = f"{folder}/raw/static/{release}/calendar_dates.txt"
-    path_out = f"{folder}/trusted/calendar_dates/{release}/"
+    path_out = f"{folder}/trusted/static/calendar_dates/{release}/"
     spark = SparkSession.builder.appName('Calendar Dates ETL').getOrCreate()
     assert spark.version >= '3.0'  # make sure we have Spark 3.0+
     spark.sparkContext.setLogLevel('WARN')
