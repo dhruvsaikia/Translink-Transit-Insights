@@ -192,6 +192,51 @@ def main(trusted_static_root, release_date, out_dir):
     # We’ll compute layover_sec = dep_sec − arr_sec one minute rule (layover_sec >= 60).
 
 
+    MIN_LAYOVER_SEC = 60          # drop < 1 min
+    MAX_LAYOVER_SEC = 20 * 60     # drop ultra-long transfers (> 20 min)
+
+    transfers_raw = (
+        arrivals_with_near
+        .join(
+            departures,
+            on=["service_id", "to_stop_id"],  # join by shared keys, Spark keeps a single column for each key
+            how="inner"
+        )
+        .filter(F.col("dep_sec") >= F.col("arr_sec"))  # departure must be after arrival
+        .withColumn("layover_sec", F.col("dep_sec") - F.col("arr_sec"))
+        .filter(F.col("layover_sec") >= MIN_LAYOVER_SEC)
+        .filter(F.col("layover_sec") <= MAX_LAYOVER_SEC)
+        .filter(F.col("from_trip_id") != F.col("to_trip_id"))  # ignore "transfers" within same trip
+        .select(
+            "service_id",
+            "from_route_id", "from_trip_id",
+            "from_stop_id", "from_stop_name",
+            "to_route_id", "to_trip_id",
+            "to_stop_id", "to_stop_name",
+            "distance_m",
+            "layover_sec",
+            "arr_sec",
+            "dep_sec",
+        )
+    )
+
+    transfers_raw = transfers_raw.cache()
+
+    # Compute required walking speed & rank tightest transfers
+    # To find “which lay-overs require passengers to run/walk to make it on time,” we compute required walking speed.
+    # for reference ~1.3 m/s ≈ 4.7 km/h = normal walk
+    # ≥2.0 m/s ≈ 7.2 km/h = jogging
+
+    
+
+
+
+
+
+
+    transfers_raw.show()
+
+
 
     arrivals_with_near.show()
     # arrivals.show()
