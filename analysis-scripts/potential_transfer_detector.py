@@ -295,14 +295,9 @@ def main(trusted_static_root, release_date, out_dir):
     # sort by max_required_speed_kmh
     route_pair_stats = route_pair_stats.orderBy(F.col("max_required_speed_kmh").desc())
     
-    
-    
-
     route_pair_stats.show(50, truncate=False)
 
-
-
-    # spark.stop()
+    route_pair_stats.write.mode("overwrite").parquet(str(out_dir))
 
 
 if __name__ == "__main__":
