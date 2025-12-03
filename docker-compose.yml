@@ -1,19 +1,16 @@
 services:
 
-  spark-etl:
+  spark-runner:
     image: spark:latest
-    container_name: spark-etl
+    container_name: spark-runner
     depends_on:
       - spark-master
     working_dir: /opt/app
     volumes:
       - ./:/opt/app
     entrypoint: ["/bin/bash", "-c"]
-    command: 
-      - |
-        COMMON="/opt/spark/bin/spark-submit --master spark://spark-master:7077"
-        $$COMMON etl-scripts/calendar_etl.py translink-data/static/2025-11-21/calendar.txt translink-data/trusted/calendar/2025-11-21
-        $$COMMON etl-scripts/calendar_dates_etl.py translink-data/static/2025-11-21/calendar_dates.txt translink-data/trusted/calendar_dates/2025-11-21
+    command:
+      - /opt/app/etl.sh
 
 # add more etl scripts here
 # $$COMMON etl-scripts/more_scripts.py input output
