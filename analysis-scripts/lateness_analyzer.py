@@ -2,9 +2,10 @@ import sys
 assert sys.version_info >= (3, 5) # make sure we have Python 3.5+
 
 from pyspark.sql import SparkSession, functions as F, types
+from analysis_schemas import REALTIME_UPDATES_SCHEMA
 
 def load_clean_data(input):
-    df = spark.read.parquet(input)
+    df = spark.read.parquet(input, schema=REALTIME_UPDATES_SCHEMA)
     filtered_df = (
         df
         .filter(F.col('arrival_delay').isNotNull())
@@ -27,7 +28,7 @@ def main(inputs, output):
             F.avg(F.col("arrival_delay")).alias("avg_delay")
         )
     )
-    route_performance.write.mode('overwrite').parquet(output + '_route_performance')
+    route_performance.write.mode('overwrite').parquet(output + '/route_performance')
     
     # Average delay per stop
     stop_congestion = (
@@ -39,7 +40,7 @@ def main(inputs, output):
             F.avg((F.col("arrival_delay") == 0).cast("int")).alias("pct_on_time")
         )
     )
-    stop_congestion.write.mode('overwrite').parquet(output + '_stops')
+    stop_congestion.write.mode('overwrite').parquet(output + '/stop_congestion')
     
     # Average delay per route by stop
     stop_summary = (
@@ -50,7 +51,7 @@ def main(inputs, output):
             F.count("*").alias("num_samples")
         )
     )
-    stop_summary.write.parquet(output + '_route_stop_performance', mode='overwrite')
+    stop_summary.write.parquet(output + '/route_stop_performance', mode='overwrite')
     
     # 30 second buckets for histogram
     df2 = df.withColumn(
@@ -62,7 +63,7 @@ def main(inputs, output):
         df2.groupBy("route_id", "delay_bucket_sec")
             .count()
     )
-    hist.write.parquet(output + '_route_delay_histogram', mode='overwrite')
+    hist.write.parquet(output + '/route_delay_histogram', mode='overwrite')
 
     
 
