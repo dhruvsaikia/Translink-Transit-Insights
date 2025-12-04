@@ -7,7 +7,6 @@ ROUTES_SCHEMA_ANALYSIS = types.StructType([
     types.StructField("route_short_name", types.StringType(), True),
     types.StructField("route_long_name", types.StringType(), True),
     types.StructField("route_type", types.IntegerType(), True),
-    
     # new columns
     types.StructField("route_display", types.StringType(), True),
     types.StructField("route_family", types.StringType(), True),
@@ -65,7 +64,7 @@ CALENDAR_SCHEMA_ANALYSIS = types.StructType([
     types.StructField("sunday", types.IntegerType(), True),
     types.StructField("start_date", types.DateType(), True),
     types.StructField("end_date", types.DateType(), True),
-    
+
     # new columns
     types.StructField("active_days_count", types.IntegerType(), True),
     types.StructField("active_days_array", types.ArrayType(types.StringType()), True),
@@ -73,13 +72,11 @@ CALENDAR_SCHEMA_ANALYSIS = types.StructType([
     types.StructField("is_weekend", types.BooleanType(), True)
 ])
 
-
 CALENDAR_DATES_SCHEMA_ANALYSIS = types.StructType([
     types.StructField("service_id", types.StringType(), True),
     types.StructField("date", types.DateType(), True),
     types.StructField("exception_type", types.IntegerType(), True)
 ])
-
 
 TRANSFERS_SCHEMA_ANALYSIS = types.StructType([
     # These fields are required and always present
@@ -94,7 +91,6 @@ TRANSFERS_SCHEMA_ANALYSIS = types.StructType([
     types.StructField('from_trip_id', types.StringType(), True),
     types.StructField('to_trip_id', types.StringType(), True)
 ])
-
 
 SHAPES_SCHEMA_ANALYSIS = types.StructType([
     # Required: An ID that uniquely identifies a shape.
