@@ -2,12 +2,12 @@ import sys
 assert sys.version_info >= (3, 5) # make sure we have Python 3.5+
 
 from pyspark.sql import SparkSession, functions as F, Window
-from analysis_schemas import SHAPES_SCHEMA
+from analysis_schemas import SHAPES_SCHEMA_ANALYSIS
 
 # add more functions as necessary
 
 def main(inputs, output):
-    shapes_df = spark.read.parquet(inputs, schema=SHAPES_SCHEMA)
+    shapes_df = spark.read.parquet(inputs, schema=SHAPES_SCHEMA_ANALYSIS)
     w = Window.partitionBy("shape_id").orderBy("shape_pt_sequence")
     df_segments = (
         shapes_df

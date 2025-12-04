@@ -2,10 +2,10 @@ import sys
 assert sys.version_info >= (3, 5) # make sure we have Python 3.5+
 
 from pyspark.sql import SparkSession, functions as F, types
-from analysis_schemas import REALTIME_UPDATES_SCHEMA
+from analysis_schemas import REALTIME_UPDATES_SCHEMA_ANALYSIS
 
 def load_clean_data(input):
-    df = spark.read.parquet(input, schema=REALTIME_UPDATES_SCHEMA)
+    df = spark.read.parquet(input, schema=REALTIME_UPDATES_SCHEMA_ANALYSIS)
     filtered_df = (
         df
         .filter(F.col('arrival_delay').isNotNull())

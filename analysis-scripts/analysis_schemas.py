@@ -111,7 +111,7 @@ SHAPES_SCHEMA_ANALYSIS = types.StructType([
 
 
 # Schema for reading realtime update parquet files
-REALTIME_UPDATES_SCHEMA = types.StructType([
+REALTIME_UPDATES_SCHEMA_ANALYSIS = types.StructType([
     types.StructField("trip_id", types.StringType(), nullable=True),
     types.StructField("route_id", types.StringType(), nullable=True),
 
