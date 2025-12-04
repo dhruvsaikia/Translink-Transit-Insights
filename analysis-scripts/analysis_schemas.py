@@ -22,7 +22,7 @@ ROUTES_SCHEMA_ANALYSIS = types.StructType([
 TRIPS_SCHEMA_ANALYSIS = types.StructType([
     types.StructField("route_id", types.StringType(), True),
     types.StructField("service_id", types.StringType(), True),
-    types.StructField("trip_id", types.IntegerType(), True),
+    types.StructField("trip_id", types.StringType(), True),
     types.StructField("trip_headsign", types.StringType(), True),
     types.StructField("direction_id", types.IntegerType(), True),
     types.StructField("block_id", types.StringType(), True),
