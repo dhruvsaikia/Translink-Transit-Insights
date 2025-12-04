@@ -2,21 +2,20 @@ import sys
 
 assert sys.version_info >= (3, 5)  # make sure we have Python 3.5+
 from pyspark.sql import SparkSession, DataFrame, functions as f, Window
-from schemas import STOP_TIMES_SCHEMA, ROUTES_SCHEMA, TRIPS_SCHEMA, SHAPES_SCHEMA
+from analysis_schemas import STOP_TIMES_SCHEMA_ANALYSIS, TRIPS_SCHEMA_ANALYSIS, ROUTES_SCHEMA_ANALYSIS
 
 # TODO - update for S3 compatibility
 DIRECTORY = '/home/kag18/BDLab/TransLink-Analysis/translink-data'
 
 SCHEMAS = {
-    'stop_times': STOP_TIMES_SCHEMA,
-    'routes': ROUTES_SCHEMA,
-    'trips': TRIPS_SCHEMA,
-    'shapes': SHAPES_SCHEMA
+    'stop_times': STOP_TIMES_SCHEMA_ANALYSIS,
+    'routes': ROUTES_SCHEMA_ANALYSIS,
+    'trips': TRIPS_SCHEMA_ANALYSIS
 }
 
 
 def read_data(filename: str, release_date: str) -> DataFrame:
-    # returns only one week data
+    # only returns one-week data (batch)
     path_in = f'{DIRECTORY}/trusted/static/{filename}/{release_date}/'
     schema = SCHEMAS[filename]
     routes_df = spark.read.parquet(path_in, schema=schema)
@@ -36,7 +35,7 @@ def read_data(filename: str, release_date: str) -> DataFrame:
 
 
 # I had issues with the datetime parser because some services ended after midnight
-# GTFS standard uses 24+ hour standard i.e. 25h30 = 1h30 AM
+# GTFS standard uses 24+ hour standard i.e., 25h30 = 1h30 AM
 def to_seconds(col_name):
     parts = f.split(f.trim(f.col(col_name)), ":")
     h = parts.getItem(0).cast("int")
@@ -73,13 +72,11 @@ def write_data(data: DataFrame, folder_name):
     data.write.parquet(path_out, mode='overwrite')
 
 
-# find the most-viewed page each hour
 def run(analysis_date: str):
     # a route can have many trips
     # each trip have a shape and distance
-    # a route can have multiple trips (due to the shapes)
+    # a route can have multiple trips
     # if the distance change week over week, it means trips or routes changed over the time.??
-    # shapes is not reliable ? is it better to use the stop analysis.
 
     stop_times_df = read_data('stop_times', analysis_date).drop('timepoint').cache()
     # find last stop sequence for a given trip
@@ -91,19 +88,16 @@ def run(analysis_date: str):
 
     final_stop_times_df = combine_and_calculate_duration(start_stop_sequence_df, last_stop_sequence_df)
 
-    routes_df = (read_data('routes', '2025-11-28')
-                 .select(['route_id', 'route_family', 'route_display', 'route_long_name']))
+    routes_df = (read_data('routes', analysis_date)
+                 .select(['route_id', 'route_family', 'route_display', 'route_long_name'])
+                 .withColumn('route_name', f.concat(f.col('route_display'), f.lit(' '), f.col('route_long_name')))
+                 .drop('route_display', 'route_long_name'))
 
-    trips_df = (read_data('trips', '2025-11-28')
+    trips_df = (read_data('trips', analysis_date)
                 # block_id represents what bus or train or boat, not relevant
                 .drop('block_id'))
 
     trips_routs_df = trips_df.join(routes_df, 'route_id', 'inner')
-
-    # service_id = 1 -> weekdays
-    # service_id = 2 -> saturday
-    # service_id = 3 -> sunday
-    # max distance of every shape is the latest of the sequence
 
     # TODO - write in the report why this approach is not the best. Instead, I am using stop times distance.
     # get shapes
@@ -113,6 +107,7 @@ def run(analysis_date: str):
     trips_time_dist_df = (trips_routs_df.join(final_stop_times_df, 'trip_id', 'left')
                           .withColumn('avg_speed_kmh',
                                       f.round(f.col('total_distance_km') / f.col('duration_minutes') * 60, 2))
+                          .withColumn('analysis_batch_date', f.lit(analysis_date))
                           .orderBy(f.desc('total_distance_km'), f.asc('duration_minutes')))
 
     write_data(trips_time_dist_df, analysis_date)

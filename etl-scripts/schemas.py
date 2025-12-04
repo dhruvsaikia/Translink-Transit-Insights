@@ -6,10 +6,10 @@ ROUTES_SCHEMA = types.StructType([
     types.StructField("route_id", types.StringType(), True),
     types.StructField("agency_id", types.StringType(), True),
     types.StructField("route_short_name", types.StringType(), True),
-    types.StructField("route_long_name", types.StringType(), True), \
+    types.StructField("route_long_name", types.StringType(), True),
     types.StructField("route_desc", types.StringType(), True),
     types.StructField("route_type", types.IntegerType(), True),
-    types.StructField("route_url", types.StringType(), True), \
+    types.StructField("route_url", types.StringType(), True),
     types.StructField("route_color", types.StringType(), True),
     types.StructField("route_text_color", types.StringType(), True)
 ])
