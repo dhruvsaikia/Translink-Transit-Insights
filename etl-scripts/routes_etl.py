@@ -17,6 +17,7 @@ def main(directory: str, release_date: str):
     spark = (SparkSession.builder
              .appName("routes_ETL")
              .getOrCreate())
+    spark.sparkContext.setLogLevel('ERROR')
 
     # extract the data - we have headers via txt / csv
     routes_raw = (spark.read

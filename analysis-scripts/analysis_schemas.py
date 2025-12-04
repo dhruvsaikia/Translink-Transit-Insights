@@ -108,3 +108,29 @@ SHAPES_SCHEMA_ANALYSIS = types.StructType([
     # Optional: Distance traveled from the start of the shape to this point.
     types.StructField('shape_dist_traveled', types.DoubleType(), True)
 ])
+
+
+# Schema for reading realtime update parquet files
+REALTIME_UPDATES_SCHEMA_ANALYSIS = types.StructType([
+    types.StructField("trip_id", types.StringType(), nullable=True),
+    types.StructField("route_id", types.StringType(), nullable=True),
+
+    types.StructField("start_time", types.StringType(), nullable=True),
+    types.StructField("start_date", types.StringType(), nullable=True),
+
+    types.StructField("vehicle_id", types.StringType(), nullable=True),
+    types.StructField("timestamp", types.LongType(), nullable=True),
+
+    types.StructField("stop_id", types.StringType(), nullable=True),
+    types.StructField("stop_sequence", types.LongType(), nullable=True),
+
+    types.StructField("arrival_delay", types.DoubleType(), nullable=True),
+    types.StructField("arrival_time", types.DoubleType(), nullable=True),
+
+    types.StructField("departure_delay", types.DoubleType(), nullable=True),
+    types.StructField("departure_time", types.DoubleType(), nullable=True),
+
+    types.StructField("date", types.DateType(), nullable=True),
+    types.StructField('shape_dist_traveled', types.DoubleType(), True)
+
+])

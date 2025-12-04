@@ -32,7 +32,7 @@ def main(directory: str, release_date: str):
     stops_df.cache()
     validate_df(stops_df)
     minimal_df = stops_df.drop('stop_url', 'location_type', 'wheelchair_boarding', 'parent_station', 'zone_id',
-                               'stop_timezone', 'level_id', 'platform_code')
+                               'stop_timezone')
     minimal_df.write.parquet(path_out, mode='overwrite')
 
 
