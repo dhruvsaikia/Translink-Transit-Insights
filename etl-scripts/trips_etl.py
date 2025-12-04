@@ -61,9 +61,12 @@ def main(directory: str, release_date: str):
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:
-        print("Usage: spark-submit trips_etl.py <path/to/trips.txt> <out/parquet/dir>")
+        print("Usage: spark-submit trips_etl.py <release_date> <base_directory>")
         sys.exit(1)
 
     release = sys.argv[1]
     folder = sys.argv[2]
-    main(folder, release)
+    in_path = f"{folder}/raw/static/{release}/trips.txt"
+    out_dir = f"{folder}/trusted/static/trips/{release}/"
+    main(in_path, out_dir)
+
