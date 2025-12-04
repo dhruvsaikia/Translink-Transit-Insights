@@ -35,7 +35,7 @@ def read_data(filename: str, release_date: str) -> DataFrame:
 
 
 # I had issues with the datetime parser because some services ended after midnight
-# GTFS standard uses 24+ hour standard i.e. 25h30 = 1h30 AM
+# GTFS standard uses 24+ hour standard i.e., 25h30 = 1h30 AM
 def to_seconds(col_name):
     parts = f.split(f.trim(f.col(col_name)), ":")
     h = parts.getItem(0).cast("int")
