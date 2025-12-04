@@ -21,5 +21,8 @@ $COMMON etl-scripts/shapes_etl.py "$RELEASE_DATE" translink-data
 $COMMON etl-scripts/transfers_etl.py "$RELEASE_DATE" translink-data
 $COMMON etl-scripts/trips_etl.py "$RELEASE_DATE" translink-data
 
+
+# $COMMON etl-scripts/historical_live_etl.py
+  
 # add more etl scripts here
 # $COMMON etl-scripts/more_scripts.py "$RELEASE_DATE" translink-data

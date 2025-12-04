@@ -15,6 +15,7 @@ services:
     environment:
       RUN_ETL: "0"
       RUN_ANALYSIS: "1"
+      RELEASE_DATE: "2025-11-21"
 
 
 
