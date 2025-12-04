@@ -63,6 +63,12 @@ SHAPES_SCHEMA = types.StructType([
 # Skipping 'stop_desc' and 'stop_url' as they are always null
 # Don't think we need 'location_type', 'wheelchair_boarding, 'parent_station', or 'zone_id' for now
 # Think we still need 'stop_code', 8761 stops have differing ids and codes
+# stop_id is a unique identifier
+# stop_code and stop_name typically contain rider-facing information
+# The exact location is provided using coordinates (stop_lat and stop_lon)
+# The sixth field (location_type) is used to differentiate stops from stations
+# The first record corresponds to a bus stop, hence location_type=0
+# The second record corresponds to a station, hence location_type=1
 STOPS_SCHEMA = types.StructType([
     types.StructField('stop_id', types.IntegerType(), nullable=False),
     types.StructField('stop_code', types.IntegerType(), nullable=True),
