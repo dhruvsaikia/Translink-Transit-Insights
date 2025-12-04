@@ -45,7 +45,7 @@ def main(trusted_static_root, release_date, out_dir):
         spark.read
         .schema(STOPS_SCHEMA_ANALYSIS)
         .parquet(str(stops_path))
-        .select("stop_id", "stop_code", "stop_desc", "stop_lat", "stop_lon") # the stop_name is NULL for all records in the dataset
+        .select("stop_id", "stop_code", "stop_name", "stop_lat", "stop_lon")
     )
     trips_df = (
         spark.read
@@ -59,7 +59,7 @@ def main(trusted_static_root, release_date, out_dir):
         .parquet(str(routes_path))
     )
 
-    # routes_df.show()
+    # stops_df.show()
 
     # COMPUTE NEARBY STOP PAIRS using haversine https://en.wikipedia.org/wiki/Haversine_formula
 
@@ -103,13 +103,13 @@ def main(trusted_static_root, release_date, out_dir):
             F.col("b.stop_id").alias("to_stop_id"),
             F.concat_ws(
                 " - ",
-                F.col("a.stop_code").cast("string"), # using stop code as well as stop desc for human readable label
-                F.col("a.stop_desc")
+                F.col("a.stop_code").cast("string"), 
+                F.col("a.stop_name")
             ).alias("from_stop_name"),
             F.concat_ws(
                 " - ",
                 F.col("b.stop_code").cast("string"),
-                F.col("b.stop_desc")
+                F.col("b.stop_name")
             ).alias("to_stop_name"),
             "distance_m"
         )
@@ -126,7 +126,7 @@ def main(trusted_static_root, release_date, out_dir):
         .withColumn("dep_sec", time_to_sec(F.col("departure_time")))
         .join(trips_df, "trip_id", "inner")
         .join(
-            stops_df.select("stop_id", "stop_code", "stop_desc"),
+            stops_df.select("stop_id", "stop_code", "stop_name"),
             "stop_id",
             "left"
         )
@@ -135,7 +135,7 @@ def main(trusted_static_root, release_date, out_dir):
             F.concat_ws(
                 " - ",
                 F.col("stop_code").cast("string"),
-                F.col("stop_desc")
+                F.col("stop_name")
             )
         )
         .cache()
@@ -156,9 +156,9 @@ def main(trusted_static_root, release_date, out_dir):
             F.col("route_id").alias("from_route_id"),
             F.col("trip_id").alias("from_trip_id"),
             F.col("stop_id").alias("from_stop_id"),
-            F.col("stop_code").alias("from_stop_code"),
-            F.col("stop_desc").alias("from_stop_desc"),
-            F.col("stop_label").alias("from_stop_label"), # using stop label we defined earlier, we cant use stop_name
+            # F.col("stop_code").alias("from_stop_code"),
+            # F.col("stop_name").alias("from_stop_name"),
+            F.col("stop_label").alias("from_stop_label"), 
             "arr_sec"
         )
     )
@@ -172,9 +172,9 @@ def main(trusted_static_root, release_date, out_dir):
             F.col("route_id").alias("to_route_id"),
             F.col("trip_id").alias("to_trip_id"),
             F.col("stop_id").alias("to_stop_id"),
-            F.col("stop_code").alias("to_stop_code"),
-            F.col("stop_desc").alias("to_stop_desc"),
-            F.col("stop_label").alias("to_stop_label"), # using stop label we defined earlier, we cant use stop_name
+            # F.col("stop_code").alias("to_stop_code"),
+            # F.col("stop_desc").alias("to_stop_desc"),
+            F.col("stop_label").alias("to_stop_label"), 
             "dep_sec"
         )
     )
@@ -245,18 +245,26 @@ def main(trusted_static_root, release_date, out_dir):
 
     # Top worst individual transfers
 
-    worst_transfers_events = (
-        transfers_with_speed
-        .orderBy(F.col("required_speed_mps").desc(), F.col("distance_m").desc())
-        .limit(100)
-    )
+    # worst_transfers_events = (
+    #     transfers_with_speed
+    #     .orderBy(F.col("required_speed_mps").desc(), F.col("distance_m").desc())
+    #     .limit(100)
+    # )
+
 
     # Aggregate: “between which routes are layovers very tight?”
 
     route_pair_stats = (
         transfers_with_speed
         .filter(F.col("from_route_id") != F.col("to_route_id"))  # only cross-route transfers
-        .groupBy("from_route_id", "to_route_id")
+        .groupBy(
+            "from_route_id",
+            "to_route_id",
+            "from_stop_id",
+            "to_stop_id",
+            "from_stop_name",
+            "to_stop_name",
+        )
         .agg(
             F.count("*").alias("num_scheduled_transfers"),
             F.min("layover_sec").alias("min_layover_sec"),
@@ -266,25 +274,6 @@ def main(trusted_static_root, release_date, out_dir):
         )
         .filter(F.col("num_scheduled_transfers") >= 5)  # ignore very rare route pairs
         .orderBy(F.col("max_required_speed_mps").desc())
-    )
-
-    # Attach human-readable route labels for from/to routes using routes_df
-    from_route_labels = routes_df.select(
-        F.col("route_id").alias("from_route_id"),
-        F.col("route_display").alias("from_route_label"),
-        F.col("route_long_name").alias("from_route_long_name")
-    )
-
-    to_route_labels = routes_df.select(
-        F.col("route_id").alias("to_route_id"),
-        F.col("route_display").alias("to_route_label"),
-        F.col("route_long_name").alias("to_route_long_name")
-    )
-
-    route_pair_stats = (
-        route_pair_stats
-        .join(from_route_labels, on="from_route_id", how="left")
-        .join(to_route_labels, on="to_route_id", how="left")
     )
 
     # Filter between max achievable human speed by foot The record is 44.72 km/h (27.78 mph) https://en.wikipedia.org/wiki/Footspeed
