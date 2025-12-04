@@ -8,7 +8,7 @@ fi
 
 echo "[ETL] $(date -Iseconds) ETL scripts running ..."
 
-RELEASE_DATE="2025-11-21" # release date for the static files from GTFS translink data
+RELEASE_DATE="$RELEASE_DATE" # release date for the static files from GTFS translink data
 
 COMMON="/opt/spark/bin/spark-submit --master spark://spark-master:7077"
 
@@ -21,5 +21,8 @@ $COMMON etl-scripts/shapes_etl.py "$RELEASE_DATE" translink-data
 $COMMON etl-scripts/transfers_etl.py "$RELEASE_DATE" translink-data
 $COMMON etl-scripts/trips_etl.py "$RELEASE_DATE" translink-data
 
+
+# $COMMON etl-scripts/historical_live_etl.py
+  
 # add more etl scripts here
 # $COMMON etl-scripts/more_scripts.py "$RELEASE_DATE" translink-data

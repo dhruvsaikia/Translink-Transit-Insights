@@ -66,7 +66,5 @@ if __name__ == "__main__":
 
     release = sys.argv[1]
     folder = sys.argv[2]
-    in_path = f"{folder}/raw/static/{release}/trips.txt"
-    out_dir = f"{folder}/trusted/static/trips/{release}/"
-    main(in_path, out_dir)
+    main(folder, release)
 
