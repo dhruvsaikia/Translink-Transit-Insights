@@ -13,6 +13,7 @@ def main(directory: str, release_date: str):
     path_in = f'{directory}/raw/static/{release_date}/{filename}.txt'
     path_out = f'{directory}/trusted/static/{filename}/{release_date}/'
 
+    
     spark = (SparkSession.builder
              .appName("gtfs_trips_etl")
              .getOrCreate())
@@ -62,6 +63,7 @@ if __name__ == "__main__":
     if len(sys.argv) != 3:
         print("Usage: spark-submit trips_etl.py <path/to/trips.txt> <out/parquet/dir>")
         sys.exit(1)
+
     release = sys.argv[1]
     folder = sys.argv[2]
     main(folder, release)
