@@ -111,6 +111,10 @@ def main(trusted_static_root, release_date, out_dir):
                 F.col("b.stop_code").cast("string"),
                 F.col("b.stop_name")
             ).alias("to_stop_name"),
+            F.col("a.stop_lat").alias("lat_from"),
+            F.col("a.stop_lon").alias("lon_from"),
+            F.col("b.stop_lat").alias("lat_to"),
+            F.col("b.stop_lon").alias("lon_to"),
             "distance_m"
         )
     )
@@ -225,6 +229,10 @@ def main(trusted_static_root, release_date, out_dir):
             "layover_sec",
             "arr_sec",
             "dep_sec",
+            "lat_from",
+            "lon_from",
+            "lat_to",
+            "lon_to",
         )
     )
 
@@ -264,6 +272,10 @@ def main(trusted_static_root, release_date, out_dir):
             "to_stop_id",
             "from_stop_name",
             "to_stop_name",
+            "lat_from",
+            "lon_from",
+            "lat_to",
+            "lon_to",
         )
         .agg(
             F.count("*").alias("num_scheduled_transfers"),
@@ -276,6 +288,8 @@ def main(trusted_static_root, release_date, out_dir):
         .orderBy(F.col("max_required_speed_mps").desc())
     )
 
+    route_pair_stats = route_pair_stats.drop("num_scheduled_transfers")
+
     # Filter between max achievable human speed by foot The record is 44.72 km/h (27.78 mph) https://en.wikipedia.org/wiki/Footspeed
     MAX_HUMAN_SPEED_KMH = 44.72
 
@@ -286,7 +300,8 @@ def main(trusted_static_root, release_date, out_dir):
     
     route_pair_stats.show(50, truncate=False)
 
-    route_pair_stats.write.mode("overwrite").parquet(str(out_dir))
+    # route_pair_stats.write.mode("overwrite").parquet(str(out_dir))
+    route_pair_stats.coalesce(1).write.mode("overwrite").csv(str(out_dir), header=True) 
 
 
 if __name__ == "__main__":
