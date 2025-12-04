@@ -298,10 +298,23 @@ def main(trusted_static_root, release_date, out_dir):
     # sort by max_required_speed_kmh
     route_pair_stats = route_pair_stats.orderBy(F.col("max_required_speed_kmh").desc())
     
-    route_pair_stats.show(50, truncate=False)
+    # route_pair_stats.show(50, truncate=False)
+
+    avg_speed_by_origin = (
+        route_pair_stats
+        .groupBy("from_stop_id", "from_stop_name", "lat_from", "lon_from")
+        .agg(
+            F.max("max_required_speed_kmh").alias("max_required_speed_kmh"),
+            F.avg("max_required_speed_kmh").alias("avg_required_speed_kmh"),
+            F.countDistinct("to_stop_id").alias("num_candidate_dest_stops"),
+        )
+        .orderBy(F.col("avg_required_speed_kmh").desc())
+    )
+
+    avg_speed_by_origin.show(50, truncate=False)
 
     # route_pair_stats.write.mode("overwrite").parquet(str(out_dir))
-    route_pair_stats.coalesce(1).write.mode("overwrite").csv(str(out_dir), header=True) 
+    avg_speed_by_origin.coalesce(1).write.mode("overwrite").csv(str(out_dir), header=True) 
 
 
 if __name__ == "__main__":
