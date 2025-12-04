@@ -92,7 +92,9 @@ def run(analysis_date: str):
     final_stop_times_df = combine_and_calculate_duration(start_stop_sequence_df, last_stop_sequence_df)
 
     routes_df = (read_data('routes', '2025-11-28')
-                 .select(['route_id', 'route_family', 'route_display', 'route_long_name']))
+                 .select(['route_id', 'route_family', 'route_display', 'route_long_name'])
+                 .withColumn('route_name', f.concat(f.col('route_display'), f.lit(' '), f.col('route_long_name')))
+                 .drop('route_display', 'route_long_name'))
 
     trips_df = (read_data('trips', '2025-11-28')
                 # block_id represents what bus or train or boat, not relevant
@@ -113,6 +115,7 @@ def run(analysis_date: str):
     trips_time_dist_df = (trips_routs_df.join(final_stop_times_df, 'trip_id', 'left')
                           .withColumn('avg_speed_kmh',
                                       f.round(f.col('total_distance_km') / f.col('duration_minutes') * 60, 2))
+                          .withColumn('analysis_batch_date', f.lit(analysis_date))
                           .orderBy(f.desc('total_distance_km'), f.asc('duration_minutes')))
 
     write_data(trips_time_dist_df, analysis_date)
