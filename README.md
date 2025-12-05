@@ -9,6 +9,7 @@ G7 solution features 3 layers of data:
 G7 solution features 3 sources of data:
 * TransLink Static data
 * TransLink API real-time data
+* Historical data
 
 
 ## Static data:
@@ -16,28 +17,107 @@ G7 solution features 3 sources of data:
 2. Unzip inside raw folder.
 3. Run scripts inside etl scripts:
 
+Examples of how the data layers would look like when processing the data.
 ### Raw:
-s3://bucket/raw/static/2025-11-10/routes.txt
-s3://bucket/raw/static/2025-11-10/trips.txt
+```
+s3://bucket/raw/static/2025-11-07/routes.txt
+s3://bucket/raw/static/2025-11-07/trips.txt
+```
 
 ### Trusted:
-s3://bucket/trusted/static/routes/2025-11-10/part-0000.parquet
-s3://bucket/trusted/static/trips/2025-11-10/part-0000.parquet
+```
+s3://bucket/trusted/static/routes/2025-11-07/part-0000.parquet
+s3://bucket/trusted/static/trips/2025-11-07/part-0000.parquet
+```
+
 
 ### Refined:
-s3://bucket/refined/user-1/Q1/metrics_for_powerBI.parquet
-s3://bucket/refined/user-2/Q1/metrics_for_powerBI.parquet
+```
+s3://bucket/refined/static_trips_speed/2025-11-07/part*.parquet
+s3://bucket/refined/static_trips_speed/2025-11-14/part*.parquet
+```
 
 ## Set up
 The Python dependencies are listed in requirements.txt. Install them using pip:
 pip install -r requirements.txt
 
-## Run
-### etl-scripts:
-These scripts require input args. For example:
-shapes.etl 
+## Run Scripts
+
+### ETL Scripts (etl-scripts/)
+All ETL scripts process GTFS static data from raw to trusted layer. They require two arguments:
+- `<release_date>`: The date of the GTFS data release (e.g., 2025-11-28)
+- `<base_directory>`: Root directory containing the data (e.g., translink-data)
+
+#### Usage:
+```bash
+# Routes ETL
+spark-submit etl-scripts/routes_etl.py <release_date> <base_directory>
+
+# Trips ETL
+spark-submit etl-scripts/trips_etl.py <release_date> <base_directory>
+
+# Shapes ETL
+spark-submit etl-scripts/shapes_etl.py <release_date> <base_directory>
+
+# Stops ETL
+spark-submit etl-scripts/stops_etl.py <release_date> <base_directory>
+
+# Stop Times ETL
+spark-submit etl-scripts/stop_times_etl.py <release_date> <base_directory>
+
+# Calendar ETL
+spark-submit etl-scripts/calendar_etl.py <release_date> <base_directory>
+
+# Calendar Dates ETL
+spark-submit etl-scripts/calendar_dates_etl.py <release_date> <base_directory>
+
+# Transfers ETL
+spark-submit etl-scripts/transfers_etl.py <release_date> <base_directory>
+```
+
+#### Historical Live Data ETL:
+```bash
+# This script uses DuckDB instead of Spark - no arguments required
+python etl-scripts/historical_live_etl.py
+```
+
+### Analysis Scripts (analysis-scripts/)
+
+#### Bus Bunching Analysis
+Detects and quantifies bus bunching using GTFS static + realtime data.
+```bash
+spark-submit analysis-scripts/bus_bunching_analysis.py <static_root> <realtime_root> [output_dir]
+# Example:
+spark-submit analysis-scripts/bus_bunching_analysis.py translink-data/raw/static translink-data/raw/realtime translink-data/refined/bus_bunching
+```
+
+#### Lateness Analyzer
+Analyzes arrival/departure delays per route and stop.
+```bash
+spark-submit analysis-scripts/lateness_analyzer.py <input_path> <output_path>
+# Example:
+spark-submit analysis-scripts/lateness_analyzer.py translink-data/trusted/live_history/historical_partitioned translink-data/refined/lateness
+```
+
+#### Static Trips Speed
+Calculates trip duration and average speed from static GTFS data.
+```bash
+spark-submit analysis-scripts/static_trips_speed.py <release_date>
+# Example:
+spark-submit analysis-scripts/static_trips_speed.py 2025-11-28
+```
+
+#### Potential Transfer Detector
+Identifies tight transfer connections between routes based on proximity and scheduled times.
+```bash
+spark-submit analysis-scripts/potential_transfer_detector.py <trusted_static_root> <release_date> [output_dir]
+# Example:
+spark-submit analysis-scripts/potential_transfer_detector.py translink-data/trusted/static 2025-11-21 translink-data/refined/potential_transfers
+```
 
 ## Data Collection Script
+These are dependencies that are used for the scripts that run the lambda functions in AWS.
+Those scripts are inside `python-scripts`.
 ### Dependencies
 pip install requests gtfs-realtime-bindings protobuf
 pip install python-dotenv (secret storage)
