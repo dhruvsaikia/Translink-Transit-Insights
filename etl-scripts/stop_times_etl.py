@@ -33,16 +33,6 @@ def main(directory: str, release_date: str):
     path_out = f'{directory}/trusted/static/{filename}/{release_date}/'
 
     stop_times_df = spark.read.csv(path_in, header=True, schema=STOP_TIMES_SCHEMA)
-    # stop_times_df.printSchema()
-    # Figuring out the number of unique entries in each column
-    # distinct_counts_exprs = [F.countDistinct(c).alias(c) for c in stop_times_df.columns]
-    # stop_times_df.select(*distinct_counts_exprs).show()
-
-    # Print all unique values for columns with low cardinality along with their counts
-    # columns_to_check = ['pickup_type', 'drop_off_type', 'timepoint']
-    # for col in columns_to_check:
-    #     print(f"\n=== Value counts for '{col}' ===")
-    #     stop_times_df.groupBy(col).count().orderBy(F.desc("count")).show(truncate=False)
     stop_times_df.cache()
     validate_df(stop_times_df)
     minimized_df = stop_times_df.drop('stop_headsign', 'pickup_type', 'drop_off_type')

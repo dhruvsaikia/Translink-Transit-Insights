@@ -1,11 +1,17 @@
 import sys
-
+from pathlib import Path
 assert sys.version_info >= (3, 5)  # make sure we have Python 3.5+
 from pyspark.sql import SparkSession, DataFrame, functions as f, Window
 from analysis_schemas import STOP_TIMES_SCHEMA_ANALYSIS, TRIPS_SCHEMA_ANALYSIS, ROUTES_SCHEMA_ANALYSIS
 
 # TODO - update for S3 compatibility
-DIRECTORY = '/home/kag18/BDLab/TransLink-Analysis/translink-data'
+
+SCRIPT_DIR = Path(__file__).resolve().parent  # .../TransLink-Analysis/analysis-scripts
+PROJECT_ROOT = SCRIPT_DIR.parent  # .../TransLink-Analysis
+
+DEFAULT_TRUSTED_STATIC_ROOT = PROJECT_ROOT / "translink-data" / "trusted" / "static"
+DEFAULT_OUTPUT_ROOT = PROJECT_ROOT / "translink-data" / "refined" / "static_trips_speed"
+
 
 SCHEMAS = {
     'stop_times': STOP_TIMES_SCHEMA_ANALYSIS,
@@ -16,22 +22,10 @@ SCHEMAS = {
 
 def read_data(filename: str, release_date: str) -> DataFrame:
     # only returns one-week data (batch)
-    path_in = f'{DIRECTORY}/trusted/static/{filename}/{release_date}/'
+    path_in = DEFAULT_TRUSTED_STATIC_ROOT / filename / release_date
     schema = SCHEMAS[filename]
-    routes_df = spark.read.parquet(path_in, schema=schema)
+    routes_df = spark.read.parquet(str(path_in), schema=schema)
     return routes_df
-
-
-# def get_total_shape_distance(shapes_df: DataFrame) -> DataFrame:
-#     # get last part with its distance
-#     w = Window.partitionBy('shape_id').orderBy(f.col('shape_pt_sequence').desc())
-#     max_shape_pt_sequence_df = (shapes_df.withColumn('rn', f.row_number().over(w))
-#                                 .filter(f.col('rn') == 1)
-#                                 .drop('rn'))
-#     total_distance_shape_df = (max_shape_pt_sequence_df.select(['shape_id', 'shape_dist_traveled'])
-#                                .withColumnRenamed('shape_dist_traveled', 'total_distance'))
-#
-#     return total_distance_shape_df
 
 
 # I had issues with the datetime parser because some services ended after midnight
@@ -68,8 +62,8 @@ def combine_and_calculate_duration(start_df: DataFrame, end_df: DataFrame) -> Da
 
 
 def write_data(data: DataFrame, folder_name):
-    path_out = f'{DIRECTORY}/refined/static_trips_speed/{folder_name}/'
-    data.write.parquet(path_out, mode='overwrite')
+    path_out = DEFAULT_OUTPUT_ROOT / folder_name
+    data.write.parquet(str(path_out), mode='overwrite')
 
 
 def run(analysis_date: str):
@@ -98,11 +92,6 @@ def run(analysis_date: str):
                 .drop('block_id'))
 
     trips_routs_df = trips_df.join(routes_df, 'route_id', 'inner')
-
-    # TODO - write in the report why this approach is not the best. Instead, I am using stop times distance.
-    # get shapes
-    # shapes_df = read_data('shapes', '2025-11-28').cache()
-    # total_distance_shape_df = get_total_shape_distance(shapes_df).cache()
 
     trips_time_dist_df = (trips_routs_df.join(final_stop_times_df, 'trip_id', 'left')
                           .withColumn('avg_speed_kmh',

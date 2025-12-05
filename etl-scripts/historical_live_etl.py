@@ -7,6 +7,7 @@ import shutil
 DB_PATH = "translink-data/raw/historical_live/transit.db"
 OUTPUT_DIR = "translink-data/trusted/live_history/historical_partitioned"
 
+
 def main():
     if not os.path.exists(DB_PATH):
         return
@@ -19,7 +20,7 @@ def main():
                 os.remove(OUTPUT_DIR)
         except Exception as e:
             print(f"Warning during cleanup: {e}")
-    
+
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     con = duckdb.connect(DB_PATH, read_only=True)
 
@@ -49,16 +50,17 @@ def main():
               
         ) TO '{OUTPUT_DIR}' (FORMAT PARQUET, COMPRESSION SNAPPY, PARTITION_BY (date)); 
     """
-    
+
     try:
         con.execute(query)
         print(f"Success! Data is partitioned in {OUTPUT_DIR}")
         print("Check your folder: You should now see folders like 'date=2025-01-06'.")
-        
+
     except Exception as e:
         print(f"Failed: {e}")
-    
+
     con.close()
+
 
 if __name__ == "__main__":
     main()

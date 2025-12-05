@@ -6,8 +6,8 @@ from pyspark.sql import SparkSession, types
 from pyspark.sql import functions as f
 from schemas import CALENDAR_SCHEMA
 
-def main(path_in: str, path_out: str):
 
+def main(path_in: str, path_out: str):
     # Read the CSV file
     df = spark.read.option("header", True) \
         .option("dateFormat", "yyyyMMdd") \

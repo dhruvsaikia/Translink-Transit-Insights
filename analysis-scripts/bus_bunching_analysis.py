@@ -49,7 +49,7 @@ def main(static_root, realtime_root, out_dir):
         .select("trip_id", "direction_id", "route_id")
     )
 
-    #print schema and show first 5 rows
+    # print schema and show first 5 rows
     rt_df.printSchema()
     rt_df.show(5)
     trips_df.printSchema()
@@ -61,7 +61,6 @@ def main(static_root, realtime_root, out_dir):
         rt_df
         .join(trips_df, on="trip_id", how="left")
     )
-
 
     # Window for ordering within each route + direction.
     w = (
@@ -128,8 +127,6 @@ def main(static_root, realtime_root, out_dir):
             F.col("headway_seconds") < F.lit(180),  # 3 minutes
         )
     )
-
-
 
     agg_df = (
         headways_nonnull

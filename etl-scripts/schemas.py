@@ -80,10 +80,7 @@ STOPS_SCHEMA = types.StructType([
     types.StructField('stop_url', types.StringType(), nullable=True),
     types.StructField('location_type', types.StringType(), nullable=True),
     types.StructField('parent_station', types.StringType(), nullable=True),
-    # types.StructField('stop_timezone', types.StringType(), nullable=True),
     types.StructField('wheelchair_boarding', types.StringType(), nullable=True),
-    # types.StructField('level_id', types.StringType(), nullable=True),
-    # types.StructField('platform_code', types.StringType(), nullable=True)
 ])
 
 # 'stop_headsign' is always null going to remove it.
