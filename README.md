@@ -38,7 +38,6 @@ Lambda.
 
 Also, this object storage would hold the data of the three layers.
 
-Please take a look at the [Docker-compose](docker-compose.yml) file used for setting up this live data collecting service.
 
 ## Examples of how the data layers would look like when processing the data.
 
@@ -70,12 +69,29 @@ pip install -r requirements.txt
 
 ## Run Scripts
 
+**Quick Start:** To run all ETL scripts at once, use Docker Compose:
+```bash
+docker compose up
+```
+This will execute all ETL scripts in a containerized Spark environment with the configured release date and base directory.
+
+You can configure which scripts to run by editing the environment variables in `docker-compose.yml`:
+- `RUN_ETL`: Set to "1" to run ETL scripts, "0" to skip
+- `RUN_ANALYSIS`: Set to "1" to run analysis scripts, "0" to skip
+- `RELEASE_DATE`: The GTFS data release date (e.g., "2025-11-21")
+
+After running `docker compose up`, the data layers will be populated based on your configuration:
+- **RUN_ETL** populates the **trusted** layer (cleaned and transformed GTFS data)
+- **RUN_ANALYSIS** populates the **refined** layer (analysis results and insights)
+
 ### ETL Scripts (etl-scripts/)
 
 All ETL scripts process GTFS static data from raw to trusted layer. They require two arguments:
 
 - `<release_date>`: The date of the GTFS data release (e.g., 2025-11-28)
 - `<base_directory>`: Root directory containing the data (e.g., translink-data)
+
+
 
 #### Usage:
 
