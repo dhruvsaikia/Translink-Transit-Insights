@@ -36,7 +36,9 @@ Real Time data was stored
 in [S3](https://s3.console.aws.amazon.com/s3/buckets/translink-realtime-polling?region=us-west-2&tab=objects) using AWS
 Lambda.
 
-At the same time this object storage would hold the data of the three layers.
+Also, this object storage would hold the data of the three layers.
+
+Please take a look at the [Docker-compose](docker-compose.yml) file used for setting up this live data collecting service.
 
 ## Examples of how the data layers would look like when processing the data.
 
@@ -152,7 +154,7 @@ spark-submit analysis-scripts/potential_transfer_detector.py <trusted_static_roo
 spark-submit analysis-scripts/potential_transfer_detector.py translink-data/trusted/static 2025-11-21 translink-data/refined/potential_transfers
 ```
 
-## Data Collection Script
+## Data Collection Scripts
 
 These are dependencies that are used for the scripts that run the lambda functions in AWS.
 Those scripts are inside `python-scripts`.
