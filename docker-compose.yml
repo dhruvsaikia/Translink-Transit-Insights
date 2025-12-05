@@ -14,7 +14,7 @@ services:
       - /opt/app/etl.sh; /opt/app/analysis.sh
     environment:
       RUN_ETL: "1"
-      RUN_ANALYSIS: "0"
+      RUN_ANALYSIS: "1"
       RELEASE_DATE: "2025-11-21"
 
 
