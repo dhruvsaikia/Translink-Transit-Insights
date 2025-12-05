@@ -20,7 +20,7 @@ G7 solution features 3 sources of data:
 ## Dashboards can be seen/downloaded here:
 
 Dashboards built using the refine layer can be
-found [here](https://1sfu-my.sharepoint.com/:f:/g/personal/kag18_sfu_ca/EnxZ2IdObjNKhxVFqmH2vfcBIxRs9XPJ8itXgf0gPpmOQA?e=uTJEUb).
+found [here](https://1sfu-my.sharepoint.com/:f:/g/personal/kag18_sfu_ca/EkVaO-5PuAJIlQ1kZG48Hy8BZMtBIF9z_xx0URGjnl5uEA?e=dDCDcV).
 Please feel free to explore them. They were also uploaded with the report.
 
 ## Static data:
