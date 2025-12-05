@@ -1,11 +1,17 @@
 import sys
-
+from pathlib import Path
 assert sys.version_info >= (3, 5)  # make sure we have Python 3.5+
 from pyspark.sql import SparkSession, DataFrame, functions as f, Window
 from analysis_schemas import STOP_TIMES_SCHEMA_ANALYSIS, TRIPS_SCHEMA_ANALYSIS, ROUTES_SCHEMA_ANALYSIS
 
 # TODO - update for S3 compatibility
-DIRECTORY = '/home/kag18/BDLab/TransLink-Analysis/translink-data'
+
+SCRIPT_DIR = Path(__file__).resolve().parent  # .../TransLink-Analysis/analysis-scripts
+PROJECT_ROOT = SCRIPT_DIR.parent  # .../TransLink-Analysis
+
+DEFAULT_TRUSTED_STATIC_ROOT = PROJECT_ROOT / "translink-data" / "trusted" / "static"
+DEFAULT_OUTPUT_ROOT = PROJECT_ROOT / "translink-data" / "refined" / "static_trips_speed"
+
 
 SCHEMAS = {
     'stop_times': STOP_TIMES_SCHEMA_ANALYSIS,
@@ -16,9 +22,9 @@ SCHEMAS = {
 
 def read_data(filename: str, release_date: str) -> DataFrame:
     # only returns one-week data (batch)
-    path_in = f'{DIRECTORY}/trusted/static/{filename}/{release_date}/'
+    path_in = DEFAULT_TRUSTED_STATIC_ROOT / filename / release_date
     schema = SCHEMAS[filename]
-    routes_df = spark.read.parquet(path_in, schema=schema)
+    routes_df = spark.read.parquet(str(path_in), schema=schema)
     return routes_df
 
 
@@ -56,8 +62,8 @@ def combine_and_calculate_duration(start_df: DataFrame, end_df: DataFrame) -> Da
 
 
 def write_data(data: DataFrame, folder_name):
-    path_out = f'{DIRECTORY}/refined/static_trips_speed/{folder_name}/'
-    data.write.parquet(path_out, mode='overwrite')
+    path_out = DEFAULT_OUTPUT_ROOT / folder_name
+    data.write.parquet(str(path_out), mode='overwrite')
 
 
 def run(analysis_date: str):

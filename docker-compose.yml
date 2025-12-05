@@ -14,26 +14,8 @@ services:
       - /opt/app/etl.sh; /opt/app/analysis.sh
     environment:
       RUN_ETL: "1"
-      RUN_ANALYSIS: "1"
+      RUN_ANALYSIS: "0"
       RELEASE_DATE: "2025-11-21"
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   spark-master:
     image: spark:latest
@@ -67,7 +49,7 @@ services:
       - org.apache.spark.deploy.worker.Worker
       - spark://spark-master:7077
       - --cores
-      - "2"
+      - "4"
       - --memory
       - "4G"
       - --webui-port
