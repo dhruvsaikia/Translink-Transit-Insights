@@ -1,6 +1,7 @@
 from pyspark.sql import SparkSession, functions as F
 import sys
 
+
 def main(routes_path, trips_path, out_dir):
     spark = SparkSession.builder.appName("Analysis_Service_Intensity").getOrCreate()
 
@@ -25,10 +26,10 @@ def main(routes_path, trips_path, out_dir):
     final_df = (
         joined_df
         .select(
-            "route_display",      
-            "total_trips",        
-            "route_family",       
-            "is_rapidbus"        
+            "route_display",
+            "total_trips",
+            "route_family",
+            "is_rapidbus"
         )
         .orderBy(F.col("total_trips").desc())
     )
@@ -43,9 +44,11 @@ def main(routes_path, trips_path, out_dir):
     spark.stop()
 
     # hardcoded paths for now
+
+
 if __name__ == "__main__":
     ROUTES = "translink-data/output/routes.parquet"
     TRIPS = "translink-data/output/trips.parquet"
     OUTPUT = "translink-data/output/service_intensity.parquet"
-    
+
     main(ROUTES, TRIPS, OUTPUT)

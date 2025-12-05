@@ -90,10 +90,10 @@ def main():
         if folder_hash in known_hashes:
             print(f" → Duplicate of existing version ({known_hashes[folder_hash]}), skipping.")
             continue
-        
+
         # New version detected
-        version_id = week_str.replace("-", "")     # machine format
-        folder_name = week_str                     # human-readable
+        version_id = week_str.replace("-", "")  # machine format
+        folder_name = week_str  # human-readable
         version_folder = Path(OUTPUT_VERSION_DIR, folder_name)
 
         version_folder.mkdir(parents=True, exist_ok=True)

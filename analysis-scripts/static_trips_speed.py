@@ -22,18 +22,6 @@ def read_data(filename: str, release_date: str) -> DataFrame:
     return routes_df
 
 
-# def get_total_shape_distance(shapes_df: DataFrame) -> DataFrame:
-#     # get last part with its distance
-#     w = Window.partitionBy('shape_id').orderBy(f.col('shape_pt_sequence').desc())
-#     max_shape_pt_sequence_df = (shapes_df.withColumn('rn', f.row_number().over(w))
-#                                 .filter(f.col('rn') == 1)
-#                                 .drop('rn'))
-#     total_distance_shape_df = (max_shape_pt_sequence_df.select(['shape_id', 'shape_dist_traveled'])
-#                                .withColumnRenamed('shape_dist_traveled', 'total_distance'))
-#
-#     return total_distance_shape_df
-
-
 # I had issues with the datetime parser because some services ended after midnight
 # GTFS standard uses 24+ hour standard i.e., 25h30 = 1h30 AM
 def to_seconds(col_name):
@@ -98,11 +86,6 @@ def run(analysis_date: str):
                 .drop('block_id'))
 
     trips_routs_df = trips_df.join(routes_df, 'route_id', 'inner')
-
-    # TODO - write in the report why this approach is not the best. Instead, I am using stop times distance.
-    # get shapes
-    # shapes_df = read_data('shapes', '2025-11-28').cache()
-    # total_distance_shape_df = get_total_shape_distance(shapes_df).cache()
 
     trips_time_dist_df = (trips_routs_df.join(final_stop_times_df, 'trip_id', 'left')
                           .withColumn('avg_speed_kmh',

@@ -8,7 +8,6 @@ from schemas import CALENDAR_DATES_SCHEMA
 
 
 def main(path_in: str, path_out: str):
-
     # Read the CSV file
     df = spark.read.option("header", True) \
         .option("dateFormat", "yyyyMMdd") \

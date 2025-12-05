@@ -1,22 +1,24 @@
 from pyspark.sql import SparkSession
 import sys
 from pathlib import Path
-from analysis_schemas import STOPS_SCHEMA_ANALYSIS, TRIPS_SCHEMA_ANALYSIS, STOP_TIMES_SCHEMA_ANALYSIS, ROUTES_SCHEMA_ANALYSIS
+from analysis_schemas import STOPS_SCHEMA_ANALYSIS, TRIPS_SCHEMA_ANALYSIS, STOP_TIMES_SCHEMA_ANALYSIS, \
+    ROUTES_SCHEMA_ANALYSIS
 from pyspark.sql import functions as F
 
-SCRIPT_DIR = Path(__file__).resolve().parent          # .../TransLink-Analysis/analysis-scripts
-PROJECT_ROOT = SCRIPT_DIR.parent                      # .../TransLink-Analysis
+SCRIPT_DIR = Path(__file__).resolve().parent  # .../TransLink-Analysis/analysis-scripts
+PROJECT_ROOT = SCRIPT_DIR.parent  # .../TransLink-Analysis
 
 DEFAULT_TRUSTED_STATIC_ROOT = PROJECT_ROOT / "translink-data" / "trusted" / "static"
 DEFAULT_OUTPUT_ROOT = PROJECT_ROOT / "translink-data" / "refined" / "potential_transfers"
+
 
 def time_to_sec(col):
     parts = F.split(col, ":")
     # hour can be > 23 in GTFS
     return (
-        parts.getItem(0).cast("int") * 3600 +
-        parts.getItem(1).cast("int") * 60 +
-        parts.getItem(2).cast("int")
+            parts.getItem(0).cast("int") * 3600 +
+            parts.getItem(1).cast("int") * 60 +
+            parts.getItem(2).cast("int")
     )
 
 
@@ -49,7 +51,7 @@ def main(trusted_static_root, release_date, out_dir):
     )
     trips_df = (
         spark.read
-        .schema(TRIPS_SCHEMA_ANALYSIS) 
+        .schema(TRIPS_SCHEMA_ANALYSIS)
         .parquet(str(trips_path))
         .select("trip_id", "route_id", "service_id")
     )
@@ -63,8 +65,8 @@ def main(trusted_static_root, release_date, out_dir):
 
     # COMPUTE NEARBY STOP PAIRS using haversine https://en.wikipedia.org/wiki/Haversine_formula
 
-    R = 6371000.0      # Earth radius in meters
-    MAX_DIST_M = 600.0 # consider transfers within 600 m
+    R = 6371000.0  # Earth radius in meters
+    MAX_DIST_M = 600.0  # consider transfers within 600 m
 
     stops_rad = (
         stops_df
@@ -103,7 +105,7 @@ def main(trusted_static_root, release_date, out_dir):
             F.col("b.stop_id").alias("to_stop_id"),
             F.concat_ws(
                 " - ",
-                F.col("a.stop_code").cast("string"), 
+                F.col("a.stop_code").cast("string"),
                 F.col("a.stop_name")
             ).alias("from_stop_name"),
             F.concat_ws(
@@ -145,7 +147,6 @@ def main(trusted_static_root, release_date, out_dir):
         .cache()
     )
 
-
     # stop_times.show()
 
     # BUILD SCHEDULED ARRIVAL AND DEPARTURE EVENTS
@@ -162,7 +163,7 @@ def main(trusted_static_root, release_date, out_dir):
             F.col("stop_id").alias("from_stop_id"),
             # F.col("stop_code").alias("from_stop_code"),
             # F.col("stop_name").alias("from_stop_name"),
-            F.col("stop_label").alias("from_stop_label"), 
+            F.col("stop_label").alias("from_stop_label"),
             "arr_sec"
         )
     )
@@ -178,7 +179,7 @@ def main(trusted_static_root, release_date, out_dir):
             F.col("stop_id").alias("to_stop_id"),
             # F.col("stop_code").alias("to_stop_code"),
             # F.col("stop_desc").alias("to_stop_desc"),
-            F.col("stop_label").alias("to_stop_label"), 
+            F.col("stop_label").alias("to_stop_label"),
             "dep_sec"
         )
     )
@@ -192,7 +193,7 @@ def main(trusted_static_root, release_date, out_dir):
         arrivals
         .join(
             nearby_stops,
-            on="from_stop_id",   # uses from_stop_id from arrivals + from_stop_id from nearby_stops
+            on="from_stop_id",  # uses from_stop_id from arrivals + from_stop_id from nearby_stops
             how="inner"
         )
         # Columns now: service_id, from_route_id, from_trip_id, from_stop_id, from_stop_name,
@@ -203,9 +204,8 @@ def main(trusted_static_root, release_date, out_dir):
     # We now join candidate arrivals to departures at nearby to_stop_id, such that the departure time is after the arrival.
     # We’ll compute layover_sec = dep_sec − arr_sec (layover_sec >= 20).
 
-
-    MIN_LAYOVER_SEC = 20          # drop < 20 seconds
-    MAX_LAYOVER_SEC = 20 * 60     # drop ultra-long transfers (> 20 min)
+    MIN_LAYOVER_SEC = 20  # drop < 20 seconds
+    MAX_LAYOVER_SEC = 20 * 60  # drop ultra-long transfers (> 20 min)
 
     transfers_raw = (
         arrivals_with_near
@@ -259,7 +259,6 @@ def main(trusted_static_root, release_date, out_dir):
     #     .limit(100)
     # )
 
-
     # Aggregate: “between which routes are layovers very tight?”
 
     route_pair_stats = (
@@ -297,7 +296,7 @@ def main(trusted_static_root, release_date, out_dir):
 
     # sort by max_required_speed_kmh
     route_pair_stats = route_pair_stats.orderBy(F.col("max_required_speed_kmh").desc())
-    
+
     # route_pair_stats.show(50, truncate=False)
 
     avg_speed_by_origin = (
@@ -314,7 +313,7 @@ def main(trusted_static_root, release_date, out_dir):
     avg_speed_by_origin.show(50, truncate=False)
 
     # route_pair_stats.write.mode("overwrite").parquet(str(out_dir))
-    avg_speed_by_origin.coalesce(1).write.mode("overwrite").csv(str(out_dir), header=True) 
+    avg_speed_by_origin.coalesce(1).write.mode("overwrite").csv(str(out_dir), header=True)
 
 
 if __name__ == "__main__":

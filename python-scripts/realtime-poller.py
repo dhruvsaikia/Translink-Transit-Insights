@@ -17,11 +17,12 @@ S3_BUCKET = os.environ.get("S3_BUCKET")
 api_key = None
 s3 = boto3.client('s3')
 
+
 # Converts Python Feed object to pandas DataFrame
 def feed_to_dataframe(feed):
     # Where we are going to store all our records (prior to pandas conversion)
     rows = []
-    
+
     # Accessing TripUpdate
     for entity in feed.entity:
         if entity.HasField('trip_update'):
@@ -34,7 +35,6 @@ def feed_to_dataframe(feed):
             start_date = tu.trip.start_date
             vehicle_id = tu.vehicle.id if tu.HasField("vehicle") else None
             update_ts = tu.timestamp
-
 
             # Looping through all StopTimeUpdates for this TripUpdate
             for stu in tu.stop_time_update:
@@ -58,6 +58,7 @@ def feed_to_dataframe(feed):
     df = pd.DataFrame(rows)
     return df
 
+
 # Loads API key from AWS Secrets Manager
 def get_api_key():
     global api_key
@@ -66,7 +67,7 @@ def get_api_key():
     # If our api_key isn't initialized, fetch it from Secrets Manager
     try:
         # Establish connection to Secrets Manager
-        secrets = boto3.client("secretsmanager")  
+        secrets = boto3.client("secretsmanager")
         raw = secrets.get_secret_value(SecretId="translink_api_key")
         key = json.loads(raw["SecretString"])["TRANSLINK_API_KEY"]
         api_key = key
@@ -74,9 +75,11 @@ def get_api_key():
     # If we fail to get the key, log and raise
     except Exception as e:
         logger.error(f"Error retrieving API key: {e}")
-        raise   
+        raise
 
-# Retrieves GTFS-RT feed from TransLink API and decodes it to Protobuf object
+    # Retrieves GTFS-RT feed from TransLink API and decodes it to Protobuf object
+
+
 def get_feed():
     global api_key
     # If we haven't loaded the API key yet, do it now
@@ -96,7 +99,7 @@ def get_feed():
     except Exception as e:
         logger.error(f"Error retrieving GTFS-RT feed: {e}")
         raise
-    
+
 
 def lambda_handler(event, context):
     try:
@@ -105,11 +108,10 @@ def lambda_handler(event, context):
         now = datetime.now(timezone.utc)
         run_time = now.strftime("%Y-%m-%dT%H-%M-%S")
         run_date = now.strftime("%Y-%m-%d")
-        
+
         # Retrieve API key
         get_api_key()
         logger.info(f"api_key value: {api_key} repr={repr(api_key)}")
-
 
         # Get the GTFS-RT feed
         feed = get_feed()
@@ -132,4 +134,3 @@ def lambda_handler(event, context):
     except Exception as e:
         logger.error(f"Error in lambda_handler: {e}")
         return {"status": "error", "message": str(e)}
-
